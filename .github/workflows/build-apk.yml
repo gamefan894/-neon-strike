@@ -1,0 +1,44 @@
+姓名：构建安装包
+
+在……之上:
+工作流程分派(_D)：workflow_dispatch:
+推：推:
+分支机构：分支机构:
+-主要
+
+招聘:
+和……一起：:
+run-on:ubuntu-latestrun-on: 优酷最新版本
+
+步骤：步骤:
+-名称：签出存储库姓名: 结账库
+用途：操作/签出@v4uses：操作/签出@v4
+
+-名称：Setup Node.js姓名: 设置Node.js
+用途：操作/setup-node@v4uses：操作/设置-节点@v4
+和……一起：
+节点版本:20节点版本: 20
+
+-名称：Setup Java17姓名名称：Setup Java17姓名: 设置Java 17
+用法：操作/setup-java@v4uses：操作/设置-java@v4
+和……一起：和……一起:
+分布：铁木素分布：temurin
+没有任何的没有任何的: 17
+
+-名称：安装Android SDKnamesdkmanager"platform-tools""平台；android-34""构建工具；34.0.0"
+用途：android-actions/setup-android@v3 使用：android-actions/setup-android@v3
+
+运行：|跑
+运行：|跑: |
+是|sdkmanager--licenses||true
+运行：|跑
+
+-名称：准备网络文件和电容器项目姓名：准备Web文件和电容器项目
+运行：|跑: |
+          mkdir -p www
+没有任何的
+            --exclude='.git' \
+--exclude='.github' \ 没有任何一个字符串.
+            --exclude='node_modules' \
+没有任何的果.
+            --exclud
