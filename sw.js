@@ -1,4 +1,4 @@
-const CACHE = 'neon-strike-v7';
+const CACHE = 'neon-strike-v8';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
@@ -19,6 +19,11 @@ self.addEventListener('activate', e => {
       const keys = await caches.keys();
       await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
       await self.clients.claim();
+      // 新版本激活后主动刷新所有窗口，避免 TWA/PWA 停留在旧的 index.html
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clients) {
+        try { await client.navigate(client.url); } catch (err) { /* 忽略 */ }
+      }
     })()
   );
 });
@@ -30,8 +35,9 @@ self.addEventListener('fetch', e => {
 
   // 页面导航：网络优先，离线回退缓存，避免卡在旧 index.html
   if (e.request.mode === 'navigate') {
+    // 强制绕过 GitHub Pages 的 HTTP 缓存（max-age=600），否则更新后最多会晚 10 分钟才生效
     e.respondWith(
-      fetch(e.request).then(res => {
+      fetch(e.request, { cache: 'no-store' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
