@@ -1017,7 +1017,12 @@ let enemyAssetsReady = false;
 (function loadEnemyAssets() {
   const loader = new GLTFLoader();
   loader.load('./swat.glb', gltf => {
-    const bbox = new THREE.Box3().setFromObject(gltf.scene);
+    // 角色本身是站立的；蒙皮后的真实包围盒要用 precise 计算，不能用默认的静态 bbox
+    gltf.scene.updateMatrixWorld(true);
+    const bbox = new THREE.Box3();
+    gltf.scene.traverse(o => {
+      if (o.isMesh) bbox.expandByObject(o, true);
+    });
     enemyProtoBits = {
       minY: bbox.min.y,
       height: Math.max(0.001, bbox.max.y - bbox.min.y)
