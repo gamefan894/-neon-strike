@@ -1,9 +1,10 @@
-const CACHE = 'neon-strike-v8';
+const CACHE = 'neon-strike-v11';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './apple-touch-icon.png', './favicon-32.png', './favicon.ico',
-  './textures.js', './sounds.js', './three.module.js'
+  './textures.js', './sounds.js', './three.module.js',
+  './GLTFLoader.js', './BufferGeometryUtils.js', './SkeletonUtils.js', './swat.glb'
 ];
 
 self.addEventListener('install', e => {
