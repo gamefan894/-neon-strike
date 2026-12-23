@@ -1809,7 +1809,7 @@ function buildArena(mapId) {
 /* =========================================================
    4.5 导航流场（敌人绕障寻路）
    ========================================================= */
-const NAV_CELL = 2.0;
+const NAV_CELL = 1.5;
 const NAV_HALF = ARENA;
 const NAV_N = Math.ceil((NAV_HALF * 2) / NAV_CELL);
 const NAV_SIZE = NAV_N * NAV_N;
@@ -1818,7 +1818,7 @@ const navDist = new Float32Array(NAV_SIZE);
 const navDirX = new Float32Array(NAV_SIZE);
 const navDirZ = new Float32Array(NAV_SIZE);
 const navQueue = new Int32Array(NAV_SIZE * 4);
-const NAV_INFLATE = 0.75;
+const NAV_INFLATE = 0.82;
 let navRefreshTimer = 0;
 
 function navIndex(i, j) { return j * NAV_N + i; }
@@ -3695,6 +3695,30 @@ function playEnemyDeathSound(isBoss) {
   thud.start(t); thud.stop(t + 0.28);
 }
 
+let lastEnemyGunshotAt = 0;
+function playEnemyGunshotSound(e) {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const now = performance.now();
+  if (now - lastEnemyGunshotAt < 55) return;
+  lastEnemyGunshotAt = now;
+  const key = e && e.kind === 'boss' ? 'sniper' : (e && e.isElite ? 'rm277' : 'm4');
+  playSample(key, e && e.isBoss ? 0.46 : 0.32, rand(0.86, 0.98), masterGain);
+
+  const t = audioCtx.currentTime;
+  const n = audioCtx.createBufferSource();
+  n.buffer = noiseBuffer;
+  n.playbackRate.value = 2.0;
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.8;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.10, t + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0004, t + 0.045);
+  n.connect(bp); bp.connect(g); g.connect(masterGain);
+  n.start(t); n.stop(t + 0.06);
+}
+
 function playPlayerDeathSound() {
   if (!audioCtx) return;
   playSample('hurt3', 0.95, 0.70, masterGain);
@@ -3981,6 +4005,157 @@ function updateEliteProjectiles(dt) {
   }
 }
 
+
+function segmentIntersectsAABB2D(ax, az, bx, bz, o, pad = 0.05) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  let tmin = 0;
+  let tmax = 1;
+  const minX = o.x - o.hw - pad;
+  const maxX = o.x + o.hw + pad;
+  const minZ = o.z - o.hd - pad;
+  const maxZ = o.z + o.hd + pad;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (ax < minX || ax > maxX) return false;
+  } else {
+    let t1 = (minX - ax) / dx;
+    let t2 = (maxX - ax) / dx;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return false;
+  }
+
+  if (Math.abs(dz) < 1e-8) {
+    if (az < minZ || az > maxZ) return false;
+  } else {
+    let t1 = (minZ - az) / dz;
+    let t2 = (maxZ - az) / dz;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return false;
+  }
+  return true;
+}
+
+function hasLineOfSight(ax, az, bx, bz) {
+  for (const o of obstacles) {
+    if (segmentIntersectsAABB2D(ax, az, bx, bz, o, 0.08)) return false;
+  }
+  return true;
+}
+
+function pointSegmentDistanceSq(px, py, pz, ax, ay, az, bx, by, bz) {
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az;
+  const abLenSq = abx * abx + aby * aby + abz * abz;
+  const t = abLenSq > 1e-9 ? clamp((apx * abx + apy * aby + apz * abz) / abLenSq, 0, 1) : 0;
+  const cx = ax + abx * t;
+  const cy = ay + aby * t;
+  const cz = az + abz * t;
+  const dx = px - cx, dy = py - cy, dz = pz - cz;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+const enemyBullets = [];
+const enemyBulletGeo = new THREE.CylinderGeometry(0.013, 0.013, 1, 4, 1);
+const enemyBulletMat = new THREE.MeshBasicMaterial({
+  color: 0xff8a4a,
+  transparent: true,
+  opacity: 0.86,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  fog: false
+});
+const enemyBulletUp = new THREE.Vector3(0, 1, 0);
+
+function clearEnemyBullets() {
+  for (const b of enemyBullets) scene.remove(b.mesh);
+  enemyBullets.length = 0;
+}
+
+function spawnEnemyBullet(origin, dir, speed, gravity, dmg) {
+  const mesh = new THREE.Mesh(enemyBulletGeo, enemyBulletMat);
+  mesh.frustumCulled = false;
+  mesh.position.copy(origin);
+  mesh.quaternion.setFromUnitVectors(enemyBulletUp, dir);
+  scene.add(mesh);
+  enemyBullets.push({
+    pos: origin.clone(),
+    vel: dir.clone().multiplyScalar(speed),
+    dir: dir.clone(),
+    gravity,
+    speed,
+    life: 4.0,
+    dmg,
+    mesh
+  });
+}
+
+function updateEnemyBullets(dt) {
+  for (let i = enemyBullets.length - 1; i >= 0; i--) {
+    const b = enemyBullets[i];
+    if (!b || !b.mesh) { enemyBullets.splice(i, 1); continue; }
+
+    const prev = b.pos.clone();
+    b.vel.y -= b.gravity * dt;
+    b.pos.addScaledVector(b.vel, dt);
+    b.life -= dt;
+    b.dir.copy(b.vel).normalize();
+    const segLen = prev.distanceTo(b.pos);
+
+    let consumed = false;
+    let hitGround = false;
+
+    if (b.pos.y <= 0.04) {
+      hitGround = true;
+      consumed = true;
+    }
+    if (!consumed && segLen > 0.0001) {
+      for (const o of obstacles) {
+        if (segmentIntersectsAABB2D(prev.x, prev.z, b.pos.x, b.pos.z, o, 0.03)) {
+          consumed = true;
+          break;
+        }
+      }
+    }
+
+    if (consumed) {
+      spawnBurst(b.pos.clone(), hitGround ? 0xbcae94 : 0xff9a55, 6, 4.2);
+      playImpactSound(b.pos, hitGround ? 'ground' : 'concrete');
+      scene.remove(b.mesh);
+      enemyBullets.splice(i, 1);
+      continue;
+    }
+
+    const hitR = 0.56;
+    const d2 = pointSegmentDistanceSq(
+      player.pos.x, player.pos.y - 0.45, player.pos.z,
+      prev.x, prev.y, prev.z, b.pos.x, b.pos.y, b.pos.z
+    );
+    if (d2 < hitR * hitR) {
+      damagePlayer(Math.round(b.dmg));
+      spawnBurst(b.pos.clone(), 0xff4a3a, 9, 5);
+      scene.remove(b.mesh);
+      enemyBullets.splice(i, 1);
+      continue;
+    }
+
+    if (b.life <= 0 || Math.abs(b.pos.x) > ARENA + 12 || Math.abs(b.pos.z) > ARENA + 12) {
+      scene.remove(b.mesh);
+      enemyBullets.splice(i, 1);
+      continue;
+    }
+
+    const tracerLen = Math.min(5.5, Math.max(1.4, b.speed * 0.032));
+    b.mesh.position.copy(b.pos).addScaledVector(b.dir, -tracerLen * 0.5);
+    b.mesh.quaternion.setFromUnitVectors(enemyBulletUp, b.dir);
+    b.mesh.scale.set(1, tracerLen, 1);
+  }
+}
+
 /* =========================================================
    9. 伤害飘字
    ========================================================= */
@@ -4142,7 +4317,7 @@ const ENEMY_KINDS = {
   ranged: {
     name: '射手', hp: 95, scale: 1.2, speed: [1.45, 1.9],
     attackRange: 2.05, attackCd: [1.0, 1.3], melee: [5, 8],
-    ranged: true, rangedCount: 1, rangedSpread: 0, rangedSpeed: [7, 9], rangedDmg: [5, 8],
+    ranged: true, rangedCount: 1, rangedSpread: 0, rangedSpeed: [58, 72], rangedGravity: 6.0, rangedDmg: [5, 8],
     rangedCd: [2.2, 3.2], rangedRange: 36,
     armorColor: 0x9b84d8, limbColor: 0x65558a, headColor: 0xb9a2f0,
     coreColor: 0xd07bff, eyeColor: 0xd88bff, scoreValue: 160, bobRate: 7,
@@ -4151,7 +4326,7 @@ const ENEMY_KINDS = {
   elite: {
     name: '精英', hp: 180, scale: 1.95, speed: [1.25, 1.65],
     attackRange: 2.5, attackCd: [1.25, 1.5], melee: [5, 10],
-    ranged: true, rangedCount: 3, rangedSpread: 0.34, rangedSpeed: [10.5, 12.5], rangedDmg: [10, 15],
+    ranged: true, rangedCount: 3, rangedSpread: 0.34, rangedSpeed: [68, 84], rangedGravity: 5.0, rangedDmg: [10, 15],
     rangedCd: [2.1, 3.0], rangedRange: 46,
     armorColor: 0xc09aff, limbColor: 0x9a75e6, headColor: 0xd2b3ff,
     coreColor: 0xff2a7a, eyeColor: 0xff2a7a, scoreValue: 500, bobRate: 4.6,
@@ -4174,7 +4349,7 @@ const ENEMY_KINDS = {
   boss: {
     name: '首领 · 暴君', hp: 900, scale: 2.45, speed: [1.15, 1.45],
     attackRange: 2.9, attackCd: [1.15, 1.5], melee: [14, 22],
-    ranged: true, rangedCount: 5, rangedSpread: 0.42, rangedSpeed: [11, 13.5], rangedDmg: [12, 18],
+    ranged: true, rangedCount: 5, rangedSpread: 0.42, rangedSpeed: [78, 96], rangedGravity: 4.0, rangedDmg: [12, 18],
     rangedCd: [1.9, 2.7], rangedRange: 52,
     armorColor: 0x8f2d3d, limbColor: 0x3a1a22, headColor: 0xb84a5a,
     coreColor: 0xff2a2a, eyeColor: 0xff2a2a, scoreValue: 2500, bobRate: 4.0,
@@ -4191,6 +4366,38 @@ function addEnemyPart(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, hitPart
   parent.add(m);
   return m;
 }
+
+const enemyRifleProto = (() => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.085, 0.40), akDarkSteel);
+  body.position.set(0, 0, 0.10);
+  g.add(body);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 8), akDarkSteel);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 0.01, 0.48);
+  g.add(barrel);
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.095, 0.24), polymerDark);
+  stock.position.set(0, -0.015, -0.20);
+  g.add(stock);
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.16, 0.075), akDarkSteel);
+  mag.position.set(0, -0.105, 0.01);
+  mag.rotation.x = 0.22;
+  g.add(mag);
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.09), matteBlack);
+  sight.position.set(0, 0.062, 0.06);
+  g.add(sight);
+  return g;
+})();
+
+const enemyMuzzleMat = new THREE.SpriteMaterial({
+  map: muzzleTex,
+  color: 0xffb060,
+  transparent: true,
+  opacity: 0.95,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  fog: false
+});
 
 function setEnemyAction(e, name, fade = 0.18) {
   if (!e.actions) return;
@@ -4282,6 +4489,26 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     flashMats.push(shieldMat);
   }
 
+  let enemyGun = null;
+  let enemyGunBasePos = null;
+  let enemyGunMuzzle = null;
+  let enemyGunFlash = null;
+  if (cfg.ranged) {
+    enemyGun = enemyRifleProto.clone(true);
+    enemyGun.position.set(-0.20, 1.04, 0.18);
+    enemyGun.scale.setScalar(0.82);
+    group.add(enemyGun);
+    enemyGunBasePos = enemyGun.position.clone();
+    enemyGunMuzzle = new THREE.Object3D();
+    enemyGunMuzzle.position.set(0, 0.01, 0.70);
+    enemyGun.add(enemyGunMuzzle);
+    enemyGunFlash = new THREE.Sprite(enemyMuzzleMat);
+    enemyGunFlash.position.copy(enemyGunMuzzle.position);
+    enemyGunFlash.scale.setScalar(0.34);
+    enemyGunFlash.visible = false;
+    enemyGun.add(enemyGunFlash);
+  }
+
   const bodyParts = [];
   inner.traverse(o => {
     if (o.isMesh && o.userData.hitPart) bodyParts.push(o);
@@ -4349,6 +4576,12 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     inner,
     mixer,
     actions,
+    gun: enemyGun,
+    gunBasePos: enemyGunBasePos,
+    gunMuzzle: enemyGunMuzzle,
+    gunFlash: enemyGunFlash,
+    gunFlashTimer: 0,
+    gunRecoil: 0,
     currentAction: actions.idle || null,
     flashMats,
     flashBase: flashMats.map(m => ({
@@ -4385,7 +4618,11 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     legR: null,
     armL: null,
     armR: null,
-    gun: null,
+    preferredMin: isBoss ? 10 : (isElite ? 12 : (kind === 'ranged' ? 14 : 0)),
+    preferredMax: isBoss ? 24 : (isElite ? 22 : (kind === 'ranged' ? 20 : 0)),
+    strafeDir: Math.random() < 0.5 ? -1 : 1,
+    strafeTimer: rand(0.6, 1.6),
+    rangedGravity: cfg.rangedGravity || 5,
     meshes: bodyParts,
     hpBg,
     hpFill
@@ -4603,6 +4840,16 @@ function spawnEnemy(type) {
     armL: leftArm,
     armR: rightArm,
     gun,
+    gunBasePos: null,
+    gunMuzzle: null,
+    gunFlash: null,
+    gunFlashTimer: 0,
+    gunRecoil: 0,
+    preferredMin: isBoss ? 10 : (isElite ? 12 : (kind === 'ranged' ? 14 : 0)),
+    preferredMax: isBoss ? 24 : (isElite ? 22 : (kind === 'ranged' ? 20 : 0)),
+    strafeDir: Math.random() < 0.5 ? -1 : 1,
+    strafeTimer: rand(0.6, 1.6),
+    rangedGravity: cfg.rangedGravity || 5,
     meshes: bodyParts,
     hpBg,
     hpFill
@@ -5178,6 +5425,17 @@ function updateEnemies(dt) {
     }
 
     if (e.mixer) e.mixer.update(dt);
+    if (e.gunBasePos && e.gun) {
+      e.gun.position.copy(e.gunBasePos);
+      if (e.gunRecoil > 0) {
+        e.gunRecoil = Math.max(0, e.gunRecoil - dt * 5);
+        e.gun.position.z -= e.gunRecoil * 0.10;
+      }
+    }
+    if (e.gunFlashTimer > 0) {
+      e.gunFlashTimer -= dt;
+      if (e.gunFlashTimer <= 0 && e.gunFlash) e.gunFlash.visible = false;
+    }
 
     const dx = player.pos.x - e.pos.x;
     const dz = player.pos.z - e.pos.z;
@@ -5186,35 +5444,88 @@ function updateEnemies(dt) {
     e.group.rotation.y = Math.atan2(dx, dz);
 
     const attackRange = e.attackRange;
+    const hasLOS = hasLineOfSight(e.pos.x, e.pos.z, player.pos.x, player.pos.z);
+    let moving = false;
+    let moveX = 0;
+    let moveZ = 0;
 
-    if (dist > attackRange) {
-      let moveX = 0, moveZ = 0;
+    if (e.ranged) {
+      const prefMin = e.preferredMin || 14;
+      const prefMax = e.preferredMax || 22;
+      e.strafeTimer = (e.strafeTimer || 0) - dt;
+      if (e.strafeTimer <= 0) {
+        e.strafeTimer = rand(1.0, 2.2);
+        e.strafeDir = Math.random() < 0.5 ? -1 : 1;
+      }
 
-      if (dist < 3.2) {
+      if (dist > prefMax || (!hasLOS && dist > attackRange + 0.5)) {
+        if (hasLOS) {
+          moveX = dx / dist;
+          moveZ = dz / dist;
+        } else {
+          const [ei, ej] = worldToCell(e.pos.x, e.pos.z);
+          const eidx = navIndex(ei, ej);
+          if (!navBlocked[eidx] && navDist[eidx] < 1e8 && (navDirX[eidx] !== 0 || navDirZ[eidx] !== 0)) {
+            moveX = navDirX[eidx];
+            moveZ = navDirZ[eidx];
+          } else {
+            moveX = dx / dist;
+            moveZ = dz / dist;
+          }
+        }
+        moving = true;
+      } else if (dist < prefMin) {
+        moveX = -dx / dist - (dz / dist) * e.strafeDir * 0.35;
+        moveZ = -dz / dist + (dx / dist) * e.strafeDir * 0.35;
+        moving = true;
+      } else {
+        moveX = -(dz / dist) * e.strafeDir;
+        moveZ = (dx / dist) * e.strafeDir;
+        moving = true;
+      }
+    } else if (dist > attackRange) {
+      if (hasLOS) {
         moveX = dx / dist;
         moveZ = dz / dist;
       } else {
         const [ei, ej] = worldToCell(e.pos.x, e.pos.z);
         const eidx = navIndex(ei, ej);
-
-        if (!navBlocked[eidx] && navDist[eidx] < 1e8) {
+        if (!navBlocked[eidx] && navDist[eidx] < 1e8 && (navDirX[eidx] !== 0 || navDirZ[eidx] !== 0)) {
           moveX = navDirX[eidx];
           moveZ = navDirZ[eidx];
-          if (moveX === 0 && moveZ === 0) {
-            moveX = dx / dist;
-            moveZ = dz / dist;
-          }
         } else {
           moveX = dx / dist;
           moveZ = dz / dist;
         }
       }
+      moving = true;
+    }
+
+    if (moving) {
+      const mlen = Math.hypot(moveX, moveZ) || 1;
+      moveX /= mlen;
+      moveZ /= mlen;
 
       e.pos.x += moveX * e.speed * dt;
       e.pos.z += moveZ * e.speed * dt;
-
       resolveCircleObstacles(e.pos, e.radius);
 
+      // 敌人之间分离，避免叠成一团
+      for (const other of enemies) {
+        if (other === e || !other.alive) continue;
+        const sx = e.pos.x - other.pos.x;
+        const sz = e.pos.z - other.pos.z;
+        const d2 = sx * sx + sz * sz;
+        const md = e.radius + other.radius + 0.22;
+        if (d2 > 1e-6 && d2 < md * md) {
+          const d = Math.sqrt(d2);
+          const push = (md - d) * 0.5;
+          e.pos.x += (sx / d) * push;
+          e.pos.z += (sz / d) * push;
+        }
+      }
+
+      resolveCircleObstacles(e.pos, e.radius);
       e.pos.x = clamp(e.pos.x, -ARENA + 1.5, ARENA - 1.5);
       e.pos.z = clamp(e.pos.z, -ARENA + 1.5, ARENA - 1.5);
 
@@ -5249,30 +5560,41 @@ function updateEnemies(dt) {
 
     if (e.ranged) {
       e.rangedCd -= dt;
-      if (e.rangedCd <= 0 && dist < e.rangedRange) {
+      if (e.rangedCd <= 0 && dist < e.rangedRange && hasLOS) {
         e.rangedCd = rand(e.rangedCdMin, e.rangedCdMax);
 
-        _projOrigin.set(e.pos.x, 1.25 * e.scale, e.pos.z);
-        const targetY = player.pos.y - 0.35;
-        const baseAng = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
+        if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
+        else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
 
+        const target = new THREE.Vector3(player.pos.x, player.pos.y - 0.45, player.pos.z);
+        const baseDir = target.clone().sub(_projOrigin).normalize();
         const count = e.rangedCount + ((e.isElite && state.wave >= 15) ? 1 : 0);
         const spreadArc = e.rangedSpread;
 
         for (let k = 0; k < count; k++) {
           const off = count > 1 ? (k - (count - 1) / 2) * spreadArc : 0;
-          const ang = baseAng + off;
-          _projDir.set(Math.sin(ang), 0, Math.cos(ang));
-          _projDir.y = (targetY - _projOrigin.y) / Math.max(dist, 1);
-          spawnEliteProjectile(
+          const dir = baseDir.clone().applyAxisAngle(_upDir, off);
+          dir.x += (Math.random() - 0.5) * 0.012;
+          dir.y += (Math.random() - 0.5) * 0.012;
+          dir.z += (Math.random() - 0.5) * 0.012;
+          dir.normalize();
+          spawnEnemyBullet(
             _projOrigin,
-            _projDir,
+            dir,
             rand(e.rangedSpeedMin, e.rangedSpeedMax),
+            e.rangedGravity || 5,
             randInt(e.rangedDmgMin, e.rangedDmgMax)
           );
         }
-        playEliteShotSound();
-        spawnBurst(_projOrigin.clone(), e.isElite ? 0xff3b8a : 0xc87aff, 6, 4.5);
+
+        playEnemyGunshotSound(e);
+        e.gunRecoil = 1;
+        e.gunFlashTimer = 0.07;
+        if (e.gunFlash) {
+          e.gunFlash.visible = true;
+          e.gunFlash.material = enemyMuzzleMat;
+        }
+        spawnBurst(_projOrigin.clone(), e.isBoss ? 0xff4a2a : 0xffaa55, 5, 3.5);
       }
     }
 
@@ -6036,6 +6358,7 @@ function goMainMenu() {
   clearPickups();
   clearGrenades();
   clearBullets();
+  clearEnemyBullets();
   clearDamageTexts();
   hideMenuScreens();
   const settingsPanel = document.getElementById('settingsPanel');
@@ -6295,6 +6618,7 @@ function restart() {
   clearPickups();
   clearGrenades();
   clearBullets();
+  clearEnemyBullets();
 
   state.score = 0;
   state.kills = 0;
@@ -7218,6 +7542,7 @@ function animate(now) {
     camera.updateMatrixWorld();
     if (grenadeAiming) updateGrenadeTrajectory();
     updateBullets(dt);
+    updateEnemyBullets(dt);
     updateEnemies(dt);
     updateDeathAnimations(dt);
     updateEliteProjectiles(dt);
@@ -7303,6 +7628,7 @@ function startGame() {
   clearPickups();
   clearGrenades();
   clearBullets();
+  clearEnemyBullets();
   clearDamageTexts();
   resetRunStats();
   adsBlend = 0;
