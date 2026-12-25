@@ -1,0 +1,44 @@
+{
+  "id": "./",
+  "name": "NEON STRIKE — 3D FPS",
+  "short_name": "NEON STRIKE",
+  "description": "写实贴图 3D 第一人称波次生存射击：AK-47 / M4A1 / MP5 / SPAS-12 / AWP / RM277 / 手枪",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#0b2238",
+  "theme_color": "#6fb7f0",
+  "categories": [
+    "games",
+    "action",
+    "shooter"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
