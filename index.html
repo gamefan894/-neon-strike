@@ -572,6 +572,7 @@ body:not(.in-game) #vignette { display: none !important; }
 .summary-line{font-size:12px;letter-spacing:1px;color:#9fcbe2;margin:8px 0 16px;}
 .pause-actions{display:flex;flex-direction:column;gap:9px;width:min(300px,100%);margin:0 auto;}
 .danger-title{color:#ff6b7a;text-shadow:0 0 24px rgba(255,60,90,.65);}
+.victory-title{color:#7dffe0 !important;text-shadow:0 0 26px rgba(0,255,210,.55) !important;}
 #finalRank{
   font-size:clamp(46px,10vw,76px);font-weight:900;line-height:1;color:#7dffe0;
   text-shadow:0 0 30px rgba(0,255,210,.5);margin:6px 0 10px;
@@ -802,6 +803,87 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   #grenadeBtn{bottom:18px;}
 }
 
+/* ---------- 小屏横屏（手机）适配：尽量不出现上下滚动 ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .panel-screen { padding: 6px 14px; }
+  .screen-head { margin-bottom: 3px; }
+  .screen-title { font-size: 17px; letter-spacing: 3px; }
+  .screen-sub { font-size: 9px; margin-top: 1px; }
+  .ghost-btn { padding: 5px 9px; font-size: 10px; }
+
+  #overlay { padding: 6px 14px; justify-content: center; }
+  #title { font-size: 30px; margin-bottom: 0; }
+  #subtitle, #menuMeta { display: none; }
+  #menuProfile { margin: 3px 0 6px; padding: 5px 10px; font-size: 10px; }
+  #menuProfile .xp-track { height: 4px; }
+  #menuButtons { width: min(430px, 88vw); gap: 5px; }
+  .menu-btn { padding: 6px 12px; font-size: 12px; letter-spacing: 1px; }
+  .menu-btn.primary { font-size: 13px; }
+  #tips { display: none; }
+
+  .profile-panel { padding: 4px 8px; font-size: 10px; margin-bottom: 3px; }
+  .deploy-profile { width: min(620px, 94vw); margin-bottom: 3px; }
+  .deploy-options { gap: 4px 10px; margin-bottom: 4px; }
+  .option-group { font-size: 9px; gap: 4px; }
+  .option-chip { padding: 3px 8px; font-size: 9px; }
+  .deploy-main { gap: 8px; }
+  .deploy-list-wrap { padding: 6px; max-height: 46vh; border-radius: 12px; }
+  .section-label { font-size: 9px; margin-bottom: 4px; }
+  #loadoutList { gap: 5px; }
+  .weapon-card { padding: 5px 7px; border-radius: 8px; }
+  .weapon-card b { font-size: 11px; }
+  .weapon-card small { font-size: 8px; margin-top: 1px; line-height: 1.2; }
+  .weapon-detail { padding: 7px 10px; border-radius: 12px; }
+  .wd-name { font-size: 15px; }
+  .wd-desc { font-size: 9px; margin-top: 2px; }
+  .wd-tags { margin: 4px 0 5px; gap: 4px; }
+  .wd-tags span { padding: 2px 5px; font-size: 8px; }
+  .wd-bars { gap: 4px; }
+  .stat-row { font-size: 9px; gap: 5px; }
+  .stat-row > span { width: 46px; }
+  .stat-row > b { width: 30px; font-size: 10px; }
+  .wd-note { display: none; }
+  .deploy-footer { margin-top: 5px; }
+
+  .modal-card { padding: 10px 12px; border-radius: 14px; }
+  .help-card { padding: 10px 12px; border-radius: 14px; }
+  .help-grid { gap: 4px 8px; font-size: 8px; line-height: 1.35; margin: 6px 0 4px; }
+  .help-grid b { font-size: 9px; }
+  .help-note { display: none; }
+  .pause-actions { gap: 5px; }
+  .summary-line { margin: 4px 0 8px; font-size: 10px; }
+  #finalRank { font-size: 42px; margin: 2px 0 4px; }
+  .gameover-stats { gap: 4px; margin-bottom: 8px; }
+  .go-stat { padding: 5px 7px; font-size: 9px; border-radius: 8px; }
+  .go-stat b { font-size: 11px; }
+
+  .tasks-card { padding: 8px 12px; max-height: 96vh; overflow-y: hidden; }
+  .tasks-profile { margin: 4px 0 2px; padding: 4px 8px; }
+  .task-section-title { font-size: 9px; margin: 6px 0 2px; }
+  .task-list { gap: 4px; margin-bottom: 2px; }
+  .task-row { padding: 4px 6px; border-radius: 8px; }
+  .task-main { font-size: 9px; }
+  .task-main b { font-size: 10px; margin-bottom: 0; }
+  .task-main span { font-size: 8px; }
+  .task-track { height: 3px; margin-top: 3px; }
+  .task-claim { padding: 4px 7px; font-size: 9px; }
+  .achievement-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; }
+  .achievement-row { padding: 4px 6px; border-radius: 8px; gap: 4px; }
+  .ach-icon { font-size: 13px; }
+  .achievement-row b { font-size: 9px; }
+  .achievement-row small { font-size: 8px; line-height: 1.2; margin-top: 0; }
+  .ach-reward { font-size: 8px; }
+
+  #settingsPanel { padding: 8px 14px; max-height: 96vh; overflow-y: hidden; border-radius: 14px; }
+  .set-title { font-size: 12px; margin-bottom: 5px; }
+  .set-section { margin: 4px 0 1px; font-size: 9px; }
+  .setting-row { margin: 5px 0; font-size: 11px; gap: 8px; }
+  .setting-row span { width: 76px; }
+  .setting-row b { font-size: 11px; width: 30px; }
+  .set-action { margin: 4px 0 0; padding: 6px 10px; font-size: 11px; }
+  .set-close { margin-top: 6px; padding: 6px 28px; font-size: 12px; }
+}
+
 </style>
 </head>
 <body>
@@ -920,6 +1002,11 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   </div>
   <div class="deploy-options">
     <div class="option-group">
+      <span class="option-label">玩法</span>
+      <button class="option-chip" data-playmode="survival">生存</button>
+      <button class="option-chip" data-playmode="bossrush">首领连战</button>
+    </div>
+    <div class="option-group">
       <span class="option-label">难度</span>
       <button class="option-chip" data-mode="standard">标准</button>
       <button class="option-chip" data-mode="hardcore">硬核</button>
@@ -965,7 +1052,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
 <!-- 结算 -->
 <div id="gameoverScreen" class="panel-screen hide">
   <div class="modal-card gameover-card">
-    <div class="screen-title danger-title">行 动 结 束</div>
+    <div id="gameoverTitle" class="screen-title danger-title">行 动 结 束</div>
     <div id="finalRank">A</div>
     <div id="gameoverStats" class="gameover-stats"></div>
     <div class="pause-actions">
@@ -1065,7 +1152,7 @@ let enemyModelLoadFailed = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=15', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=16', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -1168,6 +1255,11 @@ const MODE_DEFS = {
   standard: { name: '标准行动', desc: '正常敌人强度', hpMult: 1.0, speedMult: 1.0, scoreMult: 1.0 },
   hardcore: { name: '硬核行动', desc: '敌人 +35% 生命 · +10% 速度 · 分数 x1.4', hpMult: 1.35, speedMult: 1.10, scoreMult: 1.4 }
 };
+const PLAY_MODES = {
+  survival: { name: '生存模式', desc: '无限波次生存' },
+  bossrush: { name: '首领连战', desc: '连续击败 3 个首领' }
+};
+const BOSS_RUSH_ROUNDS = 3;
 
 const THEME_DEFS = {
   day: { name: '日间训练场', short: '日间' },
@@ -1213,6 +1305,7 @@ const DEFAULT_PROFILE = {
   daily: { date: '', progress: { kills: 0, headshots: 0, wave: 0 }, claimed: {} },
   totals: { kills: 0, headshots: 0, waves: 0, bosses: 0, games: 0 },
   mode: 'standard',
+  playMode: 'survival',
   theme: 'day',
   map: 'training'
 };
@@ -1235,6 +1328,7 @@ try {
     profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
     profile.xp = Math.max(0, Number(profile.xp) || 0);
     if (!MODE_DEFS[profile.mode]) profile.mode = 'standard';
+    if (!PLAY_MODES[profile.playMode]) profile.playMode = 'survival';
     if (!THEME_DEFS[profile.theme]) profile.theme = 'day';
     if (profile.map !== 'training' && profile.map !== 'dust') profile.map = 'training';
   }
@@ -4650,6 +4744,93 @@ function startEnemyMeleeAttack(e) {
   e.actionLockT = Math.max(e.actionLockT || 0, Math.min(0.9, (clip && clip.duration) || 0.6));
 }
 
+function getEnemyLaser(e) {
+  if (!e.laser) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1], 3));
+    const color = e.isBoss ? 0xff3b2e : (e.isElite ? 0xff3b8a : 0xb36bff);
+    const mat = new THREE.LineBasicMaterial({
+      color, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending
+    });
+    e.laser = new THREE.Line(geo, mat);
+    e.laser.frustumCulled = false;
+    e.laser.visible = false;
+    e.laser.renderOrder = 20;
+    scene.add(e.laser);
+  }
+  return e.laser;
+}
+
+function updateEnemyLaser(e) {
+  if (!e.chargeT || e.chargeT <= 0) {
+    if (e.laser) e.laser.visible = false;
+    return;
+  }
+  const laser = getEnemyLaser(e);
+  if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
+  else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
+  const targetX = player.pos.x;
+  const targetY = player.pos.y - 0.45;
+  const targetZ = player.pos.z;
+  const arr = laser.geometry.attributes.position;
+  arr.setXYZ(0, _projOrigin.x, _projOrigin.y, _projOrigin.z);
+  arr.setXYZ(1, targetX, targetY, targetZ);
+  arr.needsUpdate = true;
+  const p = clamp(1 - e.chargeT / Math.max(0.01, e.chargeMax || 0.55), 0, 1);
+  laser.material.opacity = 0.16 + p * 0.68;
+  laser.visible = true;
+}
+
+function removeEnemyLaser(e) {
+  if (!e || !e.laser) return;
+  scene.remove(e.laser);
+  try { e.laser.geometry.dispose(); e.laser.material.dispose(); } catch (err) { /* 忽略 */ }
+  e.laser = null;
+}
+
+function fireEnemyRanged(e) {
+  if (!e || !e.alive) return;
+  if (e.laser) e.laser.visible = false;
+  if (e.actions) {
+    setEnemyAction(e, 'shoot', 0.05);
+    e.actionLockT = Math.max(e.actionLockT || 0, 0.42);
+  }
+
+  if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
+  else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
+
+  const target = new THREE.Vector3(player.pos.x, player.pos.y - 0.45, player.pos.z);
+  const baseDir = target.clone().sub(_projOrigin).normalize();
+  const count = e.rangedCount + ((e.isElite && state.wave >= 15) ? 1 : 0);
+  const spreadArc = e.rangedSpread;
+
+  for (let k = 0; k < count; k++) {
+    const off = count > 1 ? (k - (count - 1) / 2) * spreadArc : 0;
+    const dir = baseDir.clone().applyAxisAngle(_upDir, off);
+    dir.x += (Math.random() - 0.5) * 0.012;
+    dir.y += (Math.random() - 0.5) * 0.012;
+    dir.z += (Math.random() - 0.5) * 0.012;
+    dir.normalize();
+    spawnEnemyBullet(
+      _projOrigin,
+      dir,
+      rand(e.rangedSpeedMin, e.rangedSpeedMax),
+      e.rangedGravity || 5,
+      randInt(e.rangedDmgMin, e.rangedDmgMax)
+    );
+  }
+
+  playEnemyGunshotSound(e);
+  e.gunRecoil = 1;
+  e.gunFlashTimer = 0.07;
+  if (e.gunFlash) {
+    e.gunFlash.visible = true;
+    e.gunFlash.material = enemyMuzzleMat;
+  }
+  spawnBurst(_projOrigin.clone(), e.isBoss ? 0xff4a2a : 0xffaa55, 5, 3.5);
+}
+
 function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   const glbScale = isBoss ? 1.85
     : isElite ? 1.42
@@ -4779,7 +4960,10 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   let enemyGunBasePos = null;
   let enemyGunMuzzle = null;
   let enemyGunFlash = null;
+  let enemyWrist = null;
   if (cfg.ranged) {
+    // 用 WristR 骨骼定位枪，不再让枪悬空
+    enemyWrist = inner.getObjectByName('WristR') || inner.getObjectByName('Wrist_R') || inner.getObjectByName('Hand_R');
     enemyGun = enemyRifleProto.clone(true);
     enemyGun.position.set(-0.20, 1.04, 0.18);
     enemyGun.scale.setScalar(0.82);
@@ -4841,6 +5025,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   addAction('shoot', 'Gun_Shoot');
   addAction('runShoot', 'Run_Shoot');
   addAction('idleShoot', 'Idle_Gun_Shoot');
+  addAction('aim', 'Idle_Gun_Pointing');
   addAction('punchR', 'Punch_Right');
   addAction('punchL', 'Punch_Left');
   addAction('kickR', 'Kick_Right');
@@ -4872,9 +5057,13 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     gunBasePos: enemyGunBasePos,
     gunMuzzle: enemyGunMuzzle,
     gunFlash: enemyGunFlash,
+    wristBone: enemyWrist,
     gunFlashTimer: 0,
     gunRecoil: 0,
     actionLockT: 0,
+    chargeT: 0,
+    chargeMax: 0.55,
+    laser: null,
     currentAction: actions.idle || null,
     flashMats,
     flashBase: flashMats.map(m => ({
@@ -5578,6 +5767,7 @@ function removeEnemySprites(e) {
   scene.remove(e.hpBg);
   scene.remove(e.hpFill);
   if (e.hpFill.material) e.hpFill.material.dispose();
+  removeEnemyLaser(e);
 }
 
 function disposeEnemyGroup(e) {
@@ -5699,6 +5889,7 @@ function killEnemy(e) {
 
 const camRight = new THREE.Vector3();
 const _projOrigin = new THREE.Vector3();
+const _enemyWristWorld = new THREE.Vector3();
 const _projDir = new THREE.Vector3();
 
 function updateEnemies(dt) {
@@ -5720,7 +5911,20 @@ function updateEnemies(dt) {
     if (e.mixer) e.mixer.update(dt);
     if (e.actionLockT > 0) e.actionLockT = Math.max(0, e.actionLockT - dt);
     if (e.gunBasePos && e.gun) {
-      e.gun.position.copy(e.gunBasePos);
+      if (e.wristBone) {
+        // 枪跟随右手腕骨骼，跑动/攻击时不会再悬空飘着
+        e.group.updateMatrixWorld(true);
+        e.wristBone.getWorldPosition(_enemyWristWorld);
+        e.group.worldToLocal(_enemyWristWorld);
+        e.gun.position.set(
+          _enemyWristWorld.x,
+          _enemyWristWorld.y + 0.025,
+          _enemyWristWorld.z + 0.06
+        );
+        e.gun.rotation.set(0, 0, 0);
+      } else {
+        e.gun.position.copy(e.gunBasePos);
+      }
       if (e.gunRecoil > 0) {
         e.gunRecoil = Math.max(0, e.gunRecoil - dt * 5);
         e.gun.position.z -= e.gunRecoil * 0.10;
@@ -5863,45 +6067,25 @@ function updateEnemies(dt) {
 
     if (e.ranged) {
       e.rangedCd -= dt;
-      if (e.rangedCd <= 0 && dist < e.rangedRange && hasLOS) {
+      if (e.chargeT > 0) {
+        // 蓄力阶段：激光持续跟踪玩家，结束后才真正发射
+        e.chargeT -= dt;
+        updateEnemyLaser(e);
+        if (e.chargeT <= 0) {
+          e.chargeT = 0;
+          fireEnemyRanged(e);
+        }
+      } else if (e.rangedCd <= 0 && dist < e.rangedRange && hasLOS) {
+        e.chargeMax = e.isBoss ? 0.72 : (e.isElite ? 0.60 : 0.50);
+        e.chargeT = e.chargeMax;
         e.rangedCd = rand(e.rangedCdMin, e.rangedCdMax);
         if (e.actions) {
-          setEnemyAction(e, 'shoot', 0.05);
-          e.actionLockT = Math.max(e.actionLockT || 0, 0.42);
+          setEnemyAction(e, 'aim', 0.10);
+          e.actionLockT = Math.max(e.actionLockT || 0, e.chargeMax + 0.08);
         }
-
-        if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
-        else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
-
-        const target = new THREE.Vector3(player.pos.x, player.pos.y - 0.45, player.pos.z);
-        const baseDir = target.clone().sub(_projOrigin).normalize();
-        const count = e.rangedCount + ((e.isElite && state.wave >= 15) ? 1 : 0);
-        const spreadArc = e.rangedSpread;
-
-        for (let k = 0; k < count; k++) {
-          const off = count > 1 ? (k - (count - 1) / 2) * spreadArc : 0;
-          const dir = baseDir.clone().applyAxisAngle(_upDir, off);
-          dir.x += (Math.random() - 0.5) * 0.012;
-          dir.y += (Math.random() - 0.5) * 0.012;
-          dir.z += (Math.random() - 0.5) * 0.012;
-          dir.normalize();
-          spawnEnemyBullet(
-            _projOrigin,
-            dir,
-            rand(e.rangedSpeedMin, e.rangedSpeedMax),
-            e.rangedGravity || 5,
-            randInt(e.rangedDmgMin, e.rangedDmgMax)
-          );
-        }
-
-        playEnemyGunshotSound(e);
-        e.gunRecoil = 1;
-        e.gunFlashTimer = 0.07;
-        if (e.gunFlash) {
-          e.gunFlash.visible = true;
-          e.gunFlash.material = enemyMuzzleMat;
-        }
-        spawnBurst(_projOrigin.clone(), e.isBoss ? 0xff4a2a : 0xffaa55, 5, 3.5);
+        updateEnemyLaser(e);
+      } else if (e.laser && e.laser.visible) {
+        e.laser.visible = false;
       }
     }
 
@@ -6010,6 +6194,17 @@ function startWave(newWave) {
     updateAbilityUI();
   }
   healPlayer(20, `WAVE ${newWave} 开始 +20 HP`);
+
+  if (profile.playMode === 'bossrush') {
+    waveState.prevCount = 0;
+    waveState.waveEnemyTarget = 1;
+    waveState.pendingQueue = [{ type: 'boss', delay: 1.2 }];
+    waveState.spawnCooldown = 0;
+    showWaveBanner(`BOSS ${newWave}/${BOSS_RUSH_ROUNDS}`, '☠ 首领 · 暴君', true);
+    playWaveHorn(true);
+    updateUI();
+    return;
+  }
 
   let count;
   if (newWave === 1) count = 3;
@@ -6172,7 +6367,13 @@ function updateWaveManager(dt) {
       if (aliveCount === 0) {
         waveState.inWave = false;
         grantRewards(Math.round(35 + waveState.wave * 8), Math.round(18 + waveState.wave * 4));
-        if (!upgradeActive && waveState.wave % 5 === 0) {
+        if (profile.playMode === 'bossrush' && waveState.wave >= BOSS_RUSH_ROUNDS) {
+          gameOver(true);
+          return;
+        }
+        if (profile.playMode === 'bossrush' && !upgradeActive) {
+          showUpgradeChoices();
+        } else if (!upgradeActive && waveState.wave % 5 === 0) {
           showUpgradeChoices();
         } else {
           waveState.intermission = 2.4;
@@ -6552,11 +6753,12 @@ function damagePlayer(amount) {
   }
 }
 
-function gameOver() {
+function gameOver(victory = false) {
   if (grenadeAiming) endGrenadeAim(false);
   state.running = false;
   paused = false;
-  playPlayerDeathSound();
+  if (!victory) playPlayerDeathSound();
+  else playHealSound();
   stopAmbientMusic();
   input.shooting = false;
   setAim(false);
@@ -6583,6 +6785,11 @@ function gameOver() {
   const rank = state.score >= 12000 ? 'S' : state.score >= 7000 ? 'A' : state.score >= 3500 ? 'B' : 'C';
   const rankEl = document.getElementById('finalRank');
   if (rankEl) rankEl.textContent = rank;
+  const titleEl = document.getElementById('gameoverTitle');
+  if (titleEl) {
+    titleEl.textContent = victory ? '行 动 完 成' : '行 动 结 束';
+    titleEl.classList.toggle('victory-title', !!victory);
+  }
 
   const statsEl = document.getElementById('gameoverStats');
   if (statsEl) {
@@ -6638,6 +6845,9 @@ function openTasksScreen() {
 function updateDeployOptions() {
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.classList.toggle('active', b.dataset.mode === profile.mode);
+  });
+  document.querySelectorAll('[data-playmode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.playmode === profile.playMode);
   });
   document.querySelectorAll('[data-theme]').forEach(b => {
     b.classList.toggle('active', b.dataset.theme === profile.theme);
@@ -8219,6 +8429,15 @@ if (weaponDetailEl) weaponDetailEl.addEventListener('click', e => {
     renderWeaponDetail();
     updateProfileUI();
   }
+});
+document.querySelectorAll('[data-playmode]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (!PLAY_MODES[b.dataset.playmode]) return;
+    profile.playMode = b.dataset.playmode;
+    saveProfile();
+    updateDeployOptions();
+    showMetaToast(`玩法：${PLAY_MODES[profile.playMode].name}`);
+  });
 });
 document.querySelectorAll('[data-mode]').forEach(b => {
   b.addEventListener('click', () => {
