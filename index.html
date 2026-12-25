@@ -1065,7 +1065,7 @@ let enemyModelLoadFailed = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=14', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=15', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -4636,6 +4636,20 @@ function setEnemyAction(e, name, fade = 0.18) {
   e.currentAction = next;
 }
 
+function startEnemyMeleeAttack(e) {
+  if (!e.actions) return;
+  // 按兵种选近战动作，所有 GLB 敌人都能真正挥拳/踢腿
+  let key = 'punchR';
+  if (e.kind === 'runner' || e.kind === 'bomber') key = 'punchL';
+  else if (e.kind === 'tank' || e.kind === 'shield' || e.isBoss) key = 'kickR';
+  else if (e.isElite) key = 'kickR';
+  const action = e.actions[key] || e.actions.punchR || e.actions.kickR;
+  if (!action) return;
+  setEnemyAction(e, key, 0.06);
+  const clip = action.getClip ? action.getClip() : null;
+  e.actionLockT = Math.max(e.actionLockT || 0, Math.min(0.9, (clip && clip.duration) || 0.6));
+}
+
 function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   const glbScale = isBoss ? 1.85
     : isElite ? 1.42
@@ -4814,7 +4828,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     if (!clip && name === 'Idle_Gun') clip = enemyClipMap.Idle;
     if (!clip) return;
     const a = mixer.clipAction(clip);
-    if (key === 'death') {
+    if (key === 'death' || key === 'shoot' || key === 'punchR' || key === 'punchL' || key === 'kickR' || key === 'kickL') {
       a.setLoop(THREE.LoopOnce, 1);
       a.clampWhenFinished = true;
     }
@@ -4825,6 +4839,12 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   addAction('death', 'Death');
   addAction('hit', 'HitRecieve');
   addAction('shoot', 'Gun_Shoot');
+  addAction('runShoot', 'Run_Shoot');
+  addAction('idleShoot', 'Idle_Gun_Shoot');
+  addAction('punchR', 'Punch_Right');
+  addAction('punchL', 'Punch_Left');
+  addAction('kickR', 'Kick_Right');
+  addAction('kickL', 'Kick_Left');
   if (actions.idle) actions.idle.play();
 
   const e = {
@@ -4854,6 +4874,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
     gunFlash: enemyGunFlash,
     gunFlashTimer: 0,
     gunRecoil: 0,
+    actionLockT: 0,
     currentAction: actions.idle || null,
     flashMats,
     flashBase: flashMats.map(m => ({
@@ -5697,6 +5718,7 @@ function updateEnemies(dt) {
     }
 
     if (e.mixer) e.mixer.update(dt);
+    if (e.actionLockT > 0) e.actionLockT = Math.max(0, e.actionLockT - dt);
     if (e.gunBasePos && e.gun) {
       e.gun.position.copy(e.gunBasePos);
       if (e.gunRecoil > 0) {
@@ -5811,7 +5833,7 @@ function updateEnemies(dt) {
         e.armR.rotation.x = -0.95 + sw * 0.20;
       }
       e.group.position.set(e.pos.x, Math.abs(Math.sin(e.bob)) * 0.075, e.pos.z);
-      if (e.actions) setEnemyAction(e, 'run');
+      if (e.actions && e.actionLockT <= 0) setEnemyAction(e, 'run');
 
       // 敌人脚步：按移动距离触发，带 HRTF 方位和距离衰减
       e.stepDist = (e.stepDist || 0) + e.speed * dt;
@@ -5830,10 +5852,11 @@ function updateEnemies(dt) {
         e.armL.rotation.x += (armTarget - e.armL.rotation.x) * settle;
         e.armR.rotation.x += (armTarget - e.armR.rotation.x) * settle;
       }
-      if (e.actions) setEnemyAction(e, 'idle');
+      if (e.actions && e.actionLockT <= 0) setEnemyAction(e, 'idle');
       e.attackCd -= dt;
       if (e.attackCd <= 0) {
         e.attackCd = rand(e.attackCdMax[0], e.attackCdMax[1]);
+        startEnemyMeleeAttack(e);
         damagePlayer(randInt(e.meleeMin, e.meleeMax));
       }
     }
@@ -5842,6 +5865,10 @@ function updateEnemies(dt) {
       e.rangedCd -= dt;
       if (e.rangedCd <= 0 && dist < e.rangedRange && hasLOS) {
         e.rangedCd = rand(e.rangedCdMin, e.rangedCdMax);
+        if (e.actions) {
+          setEnemyAction(e, 'shoot', 0.05);
+          e.actionLockT = Math.max(e.actionLockT || 0, 0.42);
+        }
 
         if (e.gunMuzzle) e.gunMuzzle.getWorldPosition(_projOrigin);
         else _projOrigin.set(e.pos.x, 1.18 * e.scale, e.pos.z + 0.25 * e.scale);
