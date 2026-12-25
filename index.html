@@ -884,6 +884,33 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   .set-close { margin-top: 6px; padding: 6px 28px; font-size: 12px; }
 }
 
+
+/* ---------- LAN panel ---------- */
+.lan-card{width:min(520px,94vw);}
+.lan-row{display:flex;align-items:center;gap:8px;margin:8px 0;text-align:left;font-size:11px;color:#a9d8ee;}
+.lan-row label{white-space:nowrap;color:#8fb9d6;}
+.lan-row input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid rgba(130,215,255,.35);background:#0b2135;color:#e8fbff;font-size:12px;font-family:inherit;outline:none;}
+.lan-row input:focus{border-color:#5ff0d0;}
+.lan-row input.lan-port{flex:0 0 76px;}
+.lan-actions{display:flex;gap:8px;justify-content:center;margin:10px 0 4px;flex-wrap:wrap;}
+.lan-status{font-size:11px;color:#8fb9d6;margin:8px 0;min-height:16px;letter-spacing:1px;}
+.lan-room-code{font-size:20px;font-weight:900;letter-spacing:8px;color:#7dffe0;min-height:28px;}
+.lan-rooms{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:32vh;overflow-y:auto;}
+.lan-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(130,215,255,.3);background:rgba(14,38,60,.65);color:#dff7ff;font-size:11px;text-align:left;cursor:pointer;}
+.lan-room b{color:#7dffe0;letter-spacing:2px;}
+.lan-room small{color:#8fb9d6;}
+.lan-players{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0;}
+.lan-player{padding:4px 9px;border-radius:999px;border:1px solid rgba(130,215,255,.25);background:rgba(14,38,60,.6);font-size:10px;color:#bfefff;}
+@media (orientation: landscape) and (max-height:560px){
+  .lan-card{padding:10px 14px;}
+  .lan-row{margin:4px 0;font-size:10px;}
+  .lan-row input{padding:5px 7px;font-size:11px;}
+  .lan-actions{margin:5px 0 2px;}
+  .lan-status{font-size:10px;margin:4px 0;}
+  .lan-room-code{font-size:17px;}
+  .lan-room{padding:5px 8px;}
+  .lan-rooms{max-height:25vh;}
+}
 </style>
 </head>
 <body>
@@ -979,6 +1006,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   <div id="menuButtons">
     <button id="menuStartBtn" class="menu-btn primary">开 始 行 动</button>
     <button id="menuLoadoutBtn" class="menu-btn">军 械 库 / 装 备</button>
+    <button id="menuLanBtn" class="menu-btn">局域网联机</button>
     <button id="menuTasksBtn" class="menu-btn">任 务 / 成 就</button>
     <button id="settingsBtn" class="menu-btn">设 置</button>
     <button id="menuHelpBtn" class="menu-btn">玩 法 说 明</button>
@@ -1076,6 +1104,35 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   </div>
 </div>
 
+<!-- 局域网联机 -->
+<div id="lanPanel" class="panel-screen hide">
+  <div class="modal-card lan-card">
+    <div class="screen-title">局 域 网 联 机</div>
+    <div class="lan-row">
+      <label for="lanIp">主机 IP</label>
+      <input id="lanIp" type="text" inputmode="decimal" placeholder="例如 192.168.10.196" autocomplete="off">
+      <label for="lanPort">端口</label>
+      <input id="lanPort" class="lan-port" type="number" value="8080" min="1" max="65535">
+    </div>
+    <div class="lan-row">
+      <label for="lanName">昵称</label>
+      <input id="lanName" type="text" value="玩家" maxlength="16" autocomplete="off">
+    </div>
+    <div class="lan-actions">
+      <button id="lanSearchBtn" class="menu-btn">搜索房间</button>
+      <button id="lanCreateBtn" class="menu-btn primary">创建房间</button>
+    </div>
+    <div id="lanStatus" class="lan-status">输入主机 IP，搜索同一 Wi-Fi 下的房间</div>
+    <div id="lanRoomCode" class="lan-room-code"></div>
+    <div id="lanRooms" class="lan-rooms"></div>
+    <div id="lanPlayers" class="lan-players"></div>
+    <div class="lan-actions">
+      <button id="lanStartBtn" class="menu-btn primary" style="display:none">开始行动</button>
+      <button id="lanCloseBtn" class="menu-btn">返回</button>
+    </div>
+  </div>
+</div>
+
 <!-- 玩法说明 -->
 <div id="helpScreen" class="panel-screen hide">
   <div class="help-card">
@@ -1152,7 +1209,7 @@ let enemyModelLoadFailed = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=16', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=17', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -3276,6 +3333,31 @@ const input = {
   aim: false
 };
 
+/* =========================================================
+   局域网联机状态（只影响 LAN 模式，单机不受影响）
+   ========================================================= */
+const NET = {
+  active: false,
+  role: null,          // 'host' | 'guest'
+  room: null,
+  ws: null,
+  connected: false,
+  name: '玩家',
+  ip: '',
+  port: 8080,
+  remote: new Map(),   // 远端玩家模型
+  lastSnap: 0,
+  lastState: 0,
+  started: false,
+  send(obj) {
+    if (this.ws && this.ws.readyState === 1) {
+      try { this.ws.send(JSON.stringify(obj)); return true; } catch (e) {}
+    }
+    return false;
+  }
+};
+let nextEnemyNetId = 1;
+
 function setAim(v) {
   input.aim = !!v;
   const btn = document.getElementById('aimBtn');
@@ -5033,6 +5115,7 @@ function spawnEnemyGLB(kind, cfg, isBoss, isElite, modeCfg, x, z) {
   if (actions.idle) actions.idle.play();
 
   const e = {
+    netId: nextEnemyNetId++,
     type: isElite ? 'elite' : 'normal',
     kind,
     name: cfg.name,
@@ -5270,6 +5353,7 @@ function spawnEnemy(type) {
   });
 
   const e = {
+    netId: nextEnemyNetId++,
     type: isElite ? 'elite' : 'normal',
     kind,
     name: cfg.name,
@@ -5907,6 +5991,10 @@ function updateEnemies(dt) {
       enemies.splice(i, 1);
       continue;
     }
+    if (e.netProxy) {
+      updateNetProxy(e, dt);
+      continue;
+    }
 
     if (e.mixer) e.mixer.update(dt);
     if (e.actionLockT > 0) e.actionLockT = Math.max(0, e.actionLockT - dt);
@@ -6483,6 +6571,29 @@ function removeBulletAt(index) {
 
 function bulletHitEnemyOrWorld(b, hit) {
   const enemy = hit.object.userData.enemy;
+  if (enemy && enemy.alive && NET.active && NET.role === 'guest') {
+    const part = hit.object.userData.hitPart || 'torso';
+    const partMult = hit.object.userData.mult || 1.0;
+    const head = part === 'head';
+    const mult = head ? (b.headMult || 1.9) : partMult;
+    const dmg = Math.round(b.damage * mult);
+    NET.send({ type: 'hit', enemyId: enemy.netId, part, damage: dmg, weapon: weapon && weapon.def ? weapon.def.id : 'ak47' });
+    const firstHit = !shotHitIds.has(b.shotId);
+    if (firstHit) { shotHitIds.add(b.shotId); runStats.hits++; }
+    const firstHead = head && !shotHeadIds.has(b.shotId);
+    if (firstHead) {
+      shotHeadIds.add(b.shotId);
+      runStats.headshots++;
+      recordHeadshot();
+    }
+    if (firstHit || firstHead) {
+      showHitmarker(head);
+      playHitSound(head);
+      addShake(head ? 0.09 : 0.045);
+    }
+    spawnBurst(hit.point, head ? 0xff5a4d : 0xffcc44, 5, 4.2);
+    return;
+  }
   if (enemy && enemy.alive) {
     const part = hit.object.userData.hitPart || 'torso';
     const partMult = hit.object.userData.mult || 1.0;
@@ -6757,6 +6868,9 @@ function gameOver(victory = false) {
   if (grenadeAiming) endGrenadeAim(false);
   state.running = false;
   paused = false;
+  if (NET.active && NET.role === 'host' && NET.connected) {
+    NET.send({ type: 'gameOver', victory: !!victory });
+  }
   if (!victory) playPlayerDeathSound();
   else playHealSound();
   stopAmbientMusic();
@@ -6828,7 +6942,7 @@ function resetRunStats() {
 }
 
 function hideMenuScreens() {
-  ['overlay', 'deployScreen', 'pauseScreen', 'gameoverScreen', 'helpScreen', 'tasksScreen'].forEach(id => {
+  ['overlay', 'deployScreen', 'pauseScreen', 'gameoverScreen', 'helpScreen', 'tasksScreen', 'lanPanel'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hide');
   });
@@ -8127,6 +8241,470 @@ function updatePlayer(dt) {
   if (input.shooting) shoot();
 }
 
+
+/* =========================================================
+   局域网联机客户端（2～4 人合作）
+   - 主机继续运行原有敌人/波次/伤害逻辑
+   - 客户端只渲染主机同步过来的敌人，攻击通过 hit 消息回传
+   - 不改变单机模式
+   ========================================================= */
+function lanSetStatus(text) {
+  const el = document.getElementById('lanStatus');
+  if (el) el.textContent = text;
+}
+function lanRenderPlayers(players) {
+  const el = document.getElementById('lanPlayers');
+  if (!el) return;
+  el.innerHTML = '';
+  (players || []).forEach(p => {
+    const s = document.createElement('span');
+    s.className = 'lan-player';
+    s.textContent = `${p.name || '玩家'}${p.role === 'host' ? '（主机）' : ''}`;
+    el.appendChild(s);
+  });
+}
+function lanRenderRooms(rooms) {
+  const el = document.getElementById('lanRooms');
+  if (!el) return;
+  el.innerHTML = '';
+  if (!rooms || !rooms.length) {
+    const d = document.createElement('div');
+    d.className = 'lan-status';
+    d.textContent = '没有发现房间';
+    el.appendChild(d);
+    return;
+  }
+  rooms.forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lan-room';
+    b.dataset.room = r.code;
+    const left = document.createElement('span');
+    const code = document.createElement('b');
+    code.textContent = r.code;
+    const meta = document.createElement('small');
+    meta.textContent = ` ${r.host} · ${r.players}/${r.maxPlayers}`;
+    left.appendChild(code); left.appendChild(meta);
+    const mode = document.createElement('small');
+    mode.textContent = `${r.map || 'training'} · ${r.playMode === 'bossrush' ? '首领连战' : '生存'}`;
+    b.appendChild(left); b.appendChild(mode);
+    el.appendChild(b);
+  });
+}
+function lanDefaultInfo() {
+  const ipEl = document.getElementById('lanIp');
+  const portEl = document.getElementById('lanPort');
+  if (ipEl && !ipEl.value) ipEl.value = location.hostname || '127.0.0.1';
+  if (portEl && !portEl.value) portEl.value = location.port || '8080';
+}
+function lanOpenPanel() {
+  hideMenuScreens();
+  document.body.classList.remove('in-game');
+  const panel = document.getElementById('lanPanel');
+  if (panel) panel.classList.remove('hide');
+  lanDefaultInfo();
+  const ipEl = document.getElementById('lanIp');
+  if (ipEl) ipEl.value = location.hostname || '127.0.0.1';
+  const portEl = document.getElementById('lanPort');
+  if (portEl) portEl.value = location.port || '8080';
+  const nameEl = document.getElementById('lanName');
+  if (nameEl && !nameEl.value) nameEl.value = '玩家';
+  if (location.protocol === 'https:') {
+    lanSetStatus('当前是 GitHub Pages HTTPS 页面，不能直接连接局域网。请用 http://主机IP:8080 打开游戏。');
+  } else {
+    lanSetStatus('输入主机 IP 搜索房间，或让主机创建房间');
+  }
+}
+function lanClosePanel() {
+  const panel = document.getElementById('lanPanel');
+  if (panel) panel.classList.add('hide');
+  hideMenuScreens();
+  const main = document.getElementById('overlay');
+  if (main) main.classList.remove('hide');
+  updateMenuMeta();
+}
+function lanAddress() {
+  let ip = (document.getElementById('lanIp')?.value || '').trim();
+  ip = ip.replace(/^https?:\/\//i, '').split('/')[0];
+  const port = Number(document.getElementById('lanPort')?.value || 8080) || 8080;
+  return { ip, port };
+}
+function lanName() {
+  return (document.getElementById('lanName')?.value || '玩家').trim().slice(0, 16) || '玩家';
+}
+function lanEnsureSocket(ip, port) {
+  return new Promise((resolve, reject) => {
+    if (NET.ws && NET.ws.readyState === 1 && NET.ip === ip && NET.port === port) {
+      NET.connected = true;
+      resolve(NET.ws);
+      return;
+    }
+    if (!ip) { reject(new Error('请输入主机 IP')); return; }
+    try {
+      if (NET.ws) { try { NET.ws.onclose = null; NET.ws.close(); } catch (e) {} }
+      const ws = new WebSocket(`ws://${ip}:${port}/lan`);
+      NET.ws = ws;
+      NET.ip = ip;
+      NET.port = port;
+      NET.connected = false;
+      let opened = false;
+      const timer = setTimeout(() => {
+        if (!opened) { try { ws.close(); } catch (e) {} reject(new Error('连接超时')); }
+      }, 4500);
+      ws.onopen = () => {
+        opened = true;
+        clearTimeout(timer);
+        NET.connected = true;
+        resolve(ws);
+      };
+      ws.onerror = () => {
+        if (!opened) { /* onclose 负责 reject */ }
+      };
+      ws.onclose = () => {
+        clearTimeout(timer);
+        NET.connected = false;
+        if (!opened) reject(new Error('连接失败'));
+        else if (NET.active) lanSetStatus('与主机的连接已断开');
+      };
+      ws.onmessage = ev => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        lanHandleMessage(msg);
+      };
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+async function lanSearchRooms() {
+  const { ip, port } = lanAddress();
+  if (!ip) { lanSetStatus('请输入主机 IP'); return; }
+  if (location.protocol === 'https:') {
+    lanSetStatus('GitHub Pages HTTPS 页面不能访问 http:// 局域网地址，请用 http://主机IP:端口 打开游戏');
+    return;
+  }
+  lanSetStatus(`正在搜索 ${ip}:${port} ...`);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(`http://${ip}:${port}/lan/info`, { cache: 'no-store', signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data.game !== 'neon-strike') throw new Error('不是 NEON STRIKE 房间');
+    lanRenderRooms(data.rooms || []);
+    lanSetStatus(data.rooms && data.rooms.length ? '点击房间加入' : '没有发现房间');
+  } catch (e) {
+    lanRenderRooms([]);
+    lanSetStatus('搜索失败：确认主机已启动 server/server.js，且两台手机在同一 Wi-Fi');
+  }
+}
+async function lanCreateRoom() {
+  const { ip, port } = lanAddress();
+  if (!ip) { lanSetStatus('请输入主机 IP'); return; }
+  try {
+    await lanEnsureSocket(ip, port);
+    NET.name = lanName();
+    NET.role = 'host';
+    NET.room = null;
+    lanRenderRooms([]);
+    const btn = document.getElementById('lanStartBtn');
+    if (btn) btn.style.display = 'none';
+    lanSetStatus('正在创建房间 ...');
+    if (!NET.send({ type: 'create', name: NET.name, map: profile.map, mode: profile.mode, playMode: profile.playMode })) {
+      lanSetStatus('连接尚未就绪');
+    }
+  } catch (e) {
+    lanSetStatus('无法连接主机服务器：' + e.message);
+  }
+}
+async function lanJoinRoom(code) {
+  const { ip, port } = lanAddress();
+  if (!ip || !code) return;
+  try {
+    await lanEnsureSocket(ip, port);
+    NET.name = lanName();
+    NET.role = 'guest';
+    NET.room = code;
+    lanSetStatus(`正在加入 ${code} ...`);
+    NET.send({ type: 'join', room: code, name: NET.name });
+  } catch (e) {
+    lanSetStatus('加入失败：' + e.message);
+  }
+}
+function lanHandleMessage(msg) {
+  if (!msg || typeof msg.type !== 'string') return;
+  switch (msg.type) {
+    case 'roomCreated': {
+      NET.role = 'host';
+      NET.room = msg.room;
+      lanSetStatus('房间已创建，等待玩家加入');
+      const codeEl = document.getElementById('lanRoomCode');
+      if (codeEl) codeEl.textContent = msg.room || '';
+      const startBtn = document.getElementById('lanStartBtn');
+      if (startBtn) startBtn.style.display = '';
+      lanRenderPlayers(msg.players);
+      break;
+    }
+    case 'joined': {
+      NET.role = 'guest';
+      NET.room = msg.room;
+      lanSetStatus('已加入房间，等待主机开始');
+      const codeEl = document.getElementById('lanRoomCode');
+      if (codeEl) codeEl.textContent = msg.room || '';
+      const startBtn = document.getElementById('lanStartBtn');
+      if (startBtn) startBtn.style.display = 'none';
+      lanRenderPlayers(msg.players);
+      break;
+    }
+    case 'roomInfo':
+      lanRenderPlayers(msg.players);
+      break;
+    case 'guestJoined':
+      lanSetStatus(`玩家 ${msg.name} 已加入，等待主机开始`);
+      break;
+    case 'start':
+      if (NET.role === 'guest') {
+        if (msg.map) profile.map = msg.map;
+        if (msg.mode && MODE_DEFS[msg.mode]) profile.mode = msg.mode;
+        if (msg.playMode && PLAY_MODES[msg.playMode]) profile.playMode = msg.playMode;
+        if (profile.map !== currentMapId) buildArena(profile.map);
+        applySceneTheme(profile.theme);
+        lanStartGame('guest');
+      }
+      break;
+    case 'snapshot':
+      if (NET.role === 'guest') lanApplySnapshot(msg);
+      break;
+    case 'state':
+      if (NET.role === 'host') lanUpsertRemote('guest:' + (msg.from || '1'), msg);
+      break;
+    case 'hit':
+      if (NET.role === 'host') lanApplyHit(msg);
+      break;
+    case 'gameOver':
+      if (NET.role === 'guest') gameOver(!!msg.victory);
+      break;
+    case 'hostLeft':
+      lanSetStatus('主机已离开房间');
+      if (NET.active) { NET.active = false; goMainMenu(); lanOpenPanel(); }
+      break;
+    case 'roomClosed':
+      lanSetStatus('房间已关闭');
+      break;
+    case 'error':
+      lanSetStatus(msg.message || '联机错误');
+      break;
+    default:
+      break;
+  }
+}
+function lanStartHost() {
+  if (NET.role !== 'host' || !NET.connected || !NET.room) return;
+  NET.send({ type: 'start', map: profile.map, mode: profile.mode, playMode: profile.playMode });
+  lanStartGame('host');
+}
+function lanStartGame(role) {
+  NET.active = true;
+  NET.role = role;
+  NET.started = true;
+  NET.lastSnap = 0;
+  NET.lastState = 0;
+  const panel = document.getElementById('lanPanel');
+  if (panel) panel.classList.add('hide');
+  for (const r of NET.remote.values()) {
+    if (r.group) scene.remove(r.group);
+  }
+  NET.remote.clear();
+  startGame();
+  if (role === 'guest') player.pos.set(2.2, 1.7, 11.5);
+  updateUI();
+}
+function lanUpsertRemote(id, msg) {
+  let r = NET.remote.get(id);
+  if (!r) {
+    const g = playerBody ? playerBody.clone(true) : new THREE.Group();
+    if (playerBody) g.traverse(o => { if (o.isMesh) o.visible = true; });
+    g.position.set(msg.x || 0, (msg.y || 1.7) - 1.7, msg.z || 0);
+    g.rotation.y = msg.yaw || 0;
+    scene.add(g);
+    r = { group: g, target: { x: msg.x || 0, y: msg.y || 1.7, z: msg.z || 0, yaw: msg.yaw || 0 } };
+    NET.remote.set(id, r);
+  }
+  r.target.x = Number(msg.x) || 0;
+  r.target.y = Number(msg.y) || 1.7;
+  r.target.z = Number(msg.z) || 0;
+  r.target.yaw = Number(msg.yaw) || 0;
+}
+function lanSpawnProxy(ed) {
+  spawnEnemy(ed.kind || 'normal');
+  const e = enemies[enemies.length - 1];
+  if (!e) return null;
+  e.netProxy = true;
+  e.netId = ed.netId;
+  e.isBoss = !!ed.isBoss;
+  e.isElite = !!ed.isElite;
+  e.maxHp = ed.maxHp || e.maxHp;
+  e.hp = ed.hp === undefined ? e.maxHp : ed.hp;
+  e.pos.set(ed.x || 0, 0, ed.z || 0);
+  e.group.position.set(ed.x || 0, 0, ed.z || 0);
+  e.group.rotation.y = ed.rot || 0;
+  e.netTarget = { x: ed.x || 0, z: ed.z || 0, rot: ed.rot || 0, action: ed.action || 'idle' };
+  updateEnemyHpBar(e);
+  return e;
+}
+function updateNetProxy(e, dt) {
+  if (e.mixer) e.mixer.update(dt);
+  const t = e.netTarget;
+  if (t) {
+    const k = Math.min(1, dt * 12);
+    e.pos.x += (t.x - e.pos.x) * k;
+    e.pos.z += (t.z - e.pos.z) * k;
+    e.group.position.set(e.pos.x, 0, e.pos.z);
+    e.group.rotation.y = t.rot || 0;
+    if (e.actions) {
+      const next = e.actions[t.action] || e.actions.idle;
+      if (next && e.currentAction !== next) setEnemyAction(e, t.action || 'idle', 0.15);
+    }
+  }
+  const barY = e.barY;
+  if (e.hpBg) e.hpBg.position.set(e.pos.x, barY, e.pos.z);
+  if (e.hpFill) {
+    e.hpFill.position.set(
+      e.pos.x - camRight.x * (e.barWidth * 0.46),
+      barY,
+      e.pos.z - camRight.z * (e.barWidth * 0.46)
+    );
+  }
+}
+function lanRemoveProxy(e) {
+  const i = enemies.indexOf(e);
+  if (i >= 0) enemies.splice(i, 1);
+  if (e.meshes) {
+    for (const m of e.meshes) {
+      const j = shootables.indexOf(m);
+      if (j >= 0) shootables.splice(j, 1);
+    }
+  }
+  removeEnemySprites(e);
+  scene.remove(e.group);
+  disposeEnemyGroup(e);
+  e.alive = false;
+}
+function lanApplySnapshot(msg) {
+  if (msg.wave !== undefined) state.wave = msg.wave;
+  if (msg.score !== undefined) state.score = msg.score;
+  if (msg.kills !== undefined) state.kills = msg.kills;
+  if (msg.host) lanUpsertRemote('host', msg.host);
+  const seen = new Set();
+  for (const ed of (msg.enemies || [])) {
+    seen.add(ed.netId);
+    let e = enemies.find(x => x.netProxy && x.netId === ed.netId);
+    if (!e) e = lanSpawnProxy(ed);
+    if (!e) continue;
+    e.netTarget = { x: ed.x || 0, z: ed.z || 0, rot: ed.rot || 0, action: ed.action || 'idle' };
+    e.hp = ed.hp;
+    e.maxHp = ed.maxHp || e.maxHp;
+    e.isBoss = !!ed.isBoss;
+    e.isElite = !!ed.isElite;
+    updateEnemyHpBar(e);
+  }
+  for (const e of [...enemies]) {
+    if (e.netProxy && !seen.has(e.netId)) lanRemoveProxy(e);
+  }
+  updateUI();
+}
+function lanApplyHit(msg) {
+  if (NET.role !== 'host') return;
+  const e = enemies.find(x => x.alive && x.netId === Number(msg.enemyId));
+  if (!e) return;
+  const dmg = clamp(Number(msg.damage) || 0, 0, 500);
+  if (!dmg) return;
+  e.hp -= dmg;
+  e.flash = 0.15;
+  updateEnemyHpBar(e);
+  spawnDamageText(new THREE.Vector3(e.pos.x, e.barY - 0.1, e.pos.z), dmg, msg.part || 'torso');
+  spawnBurst(new THREE.Vector3(e.pos.x, 1.1 * e.scale, e.pos.z), 0xffcc44, 5, 4.2);
+  if (e.hp <= 0) killEnemy(e);
+}
+function lanTick(dt) {
+  if (!NET.active || !NET.connected) return;
+  const now = performance.now();
+  if (NET.role === 'host' && state.running) {
+    if (now - NET.lastSnap > 100) {
+      NET.lastSnap = now;
+      const snap = {
+        type: 'snapshot',
+        host: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw, hp: state.health },
+        wave: state.wave,
+        score: state.score,
+        kills: state.kills,
+        enemies: []
+      };
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        let action = 'idle';
+        if (e.chargeT > 0) action = 'aim';
+        else if (e.actions && e.currentAction === e.actions.run) action = 'run';
+        else if (e.actions && e.currentAction === e.actions.shoot) action = 'shoot';
+        snap.enemies.push({
+          netId: e.netId,
+          kind: e.kind || e.type,
+          x: e.pos.x,
+          z: e.pos.z,
+          rot: e.group.rotation.y,
+          hp: e.hp,
+          maxHp: e.maxHp,
+          isBoss: !!e.isBoss,
+          isElite: !!e.isElite,
+          action
+        });
+      }
+      NET.send(snap);
+    }
+  } else if (NET.role === 'guest' && state.running) {
+    if (now - NET.lastState > 100) {
+      NET.lastState = now;
+      NET.send({
+        type: 'state',
+        x: player.pos.x, y: player.pos.y, z: player.pos.z,
+        yaw, hp: state.health, name: NET.name
+      });
+    }
+  }
+  for (const r of NET.remote.values()) {
+    const t = r.target;
+    if (!r.group || !t) continue;
+    const k = Math.min(1, dt * 12);
+    r.group.position.x += (t.x - r.group.position.x) * k;
+    r.group.position.y += ((t.y - 1.7) - r.group.position.y) * k;
+    r.group.position.z += (t.z - r.group.position.z) * k;
+    r.group.rotation.y = t.yaw || 0;
+  }
+}
+
+/* LAN panel bindings */
+(function initLanUI() {
+  const openBtn = document.getElementById('menuLanBtn');
+  if (openBtn) openBtn.addEventListener('click', lanOpenPanel);
+  const closeBtn = document.getElementById('lanCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', lanClosePanel);
+  const searchBtn = document.getElementById('lanSearchBtn');
+  if (searchBtn) searchBtn.addEventListener('click', lanSearchRooms);
+  const createBtn = document.getElementById('lanCreateBtn');
+  if (createBtn) createBtn.addEventListener('click', lanCreateRoom);
+  const startBtn = document.getElementById('lanStartBtn');
+  if (startBtn) startBtn.addEventListener('click', lanStartHost);
+  const roomsEl = document.getElementById('lanRooms');
+  if (roomsEl) {
+    roomsEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-room]');
+      if (btn) lanJoinRoom(btn.dataset.room);
+    });
+  }
+  if (location.search.includes('host=1')) setTimeout(lanOpenPanel, 0);
+})();
+
 /* =========================================================
    20. 主循环
    ========================================================= */
@@ -8152,7 +8730,8 @@ function animate(now) {
     updatePickups(dt);
     updateGrenades(dt);
     updateExplosionFX(dt);
-    updateWaveManager(dt);
+    if (!(NET.active && NET.role === 'guest')) updateWaveManager(dt);
+    lanTick(dt);
   } else {
     camera.position.set(player.pos.x, player.pos.y, player.pos.z);
     camera.rotation.set(pitch, yaw, 0);
@@ -8222,6 +8801,7 @@ function startGame() {
   applySceneTheme(profile.theme);
   if (currentMapId !== (profile.map || 'training')) buildArena(profile.map || 'training');
   player.pos.set(0, 1.7, 10);
+  if (NET.active && NET.role === 'guest') player.pos.set(2.2, 1.7, 11.5);
   player.vel.set(0, 0, 0);
   yaw = 0;
   pitch = 0;
