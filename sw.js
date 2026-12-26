@@ -1,18 +1,18 @@
-const CACHE = 'neon-strike-v23';
+const CACHE = 'neon-strike-v28';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './apple-touch-icon.png', './favicon-32.png', './favicon.ico',
   './textures.js', './sounds.js', './three.module.js',
-  './GLTFLoader.js', './BufferGeometryUtils.js', './SkeletonUtils.js', './swat.glb',
-  './btn-fire.svg', './btn-jump.svg', './btn-crouch.svg',
-  './btn-reload.svg', './btn-aim.svg', './btn-dash.svg',
-  './btn-grenade.svg', './btn-pause.svg', './btn-joystick.svg'
+  './GLTFLoader.js', './BufferGeometryUtils.js', './SkeletonUtils.js', './swat.glb'
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})
+    caches.open(CACHE).then(c =>
+      // 逐个缓存：单个文件缺失/404 不会导致整个离线缓存安装失败
+      Promise.allSettled(CORE.map(u => c.add(u)))
+    ).catch(() => {})
   );
   self.skipWaiting();
 });
