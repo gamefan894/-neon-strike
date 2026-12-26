@@ -17,6 +17,47 @@ const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const rooms = new Map();
 const clients = new Set();
+let currentLanUrls = [];
+const LAN_ADDRESS_FILE = path.join(__dirname, 'lan-address.txt');
+
+/* 自动检测本机 Wi-Fi/热点 IPv4 地址：变化时刷新日志、写入 lan-address.txt，并通过 /lan/info 提供给游戏页面 */
+function listLanIPv4() {
+  const addrs = [];
+  try {
+    const nets = os.networkInterfaces();
+    for (const name of Object.keys(nets)) {
+      for (const n of nets[name] || []) {
+        if (n && n.family === 'IPv4' && !n.internal && n.address && !n.address.startsWith('169.254.')) {
+          addrs.push(n.address);
+        }
+      }
+    }
+  } catch (e) { /* 忽略 */ }
+  // 优先 192.168.*，其余按字典序，保证列表顺序稳定
+  addrs.sort((a, b) => {
+    const pa = a.startsWith('192.168.') ? 0 : 1;
+    const pb = b.startsWith('192.168.') ? 0 : 1;
+    return pa - pb || a.localeCompare(b);
+  });
+  return [...new Set(addrs)];
+}
+
+function refreshLanAddresses(announce) {
+  const addrs = listLanIPv4();
+  const urls = addrs.map(a => 'http://' + a + ':' + PORT + '/');
+  const key = urls.join('|');
+  if (key === currentLanUrls.join('|')) return;
+  currentLanUrls = urls;
+  try {
+    fs.writeFileSync(LAN_ADDRESS_FILE, (urls.length ? urls.join('\n') : '(no LAN IPv4)') + '\n');
+  } catch (e) { /* 忽略写文件失败 */ }
+  if (announce) {
+    if (urls.length) console.log('[lan] address updated: ' + urls.join('  '));
+    else console.log('[lan] no LAN IPv4 address currently');
+  }
+}
+refreshLanAddresses(false);
+setInterval(() => { try { refreshLanAddresses(true); } catch (e) {} }, 4000);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -99,7 +140,7 @@ function staticFile(req, res) {
 
 const server = http.createServer((req, res) => {
   if (req.url && req.url.startsWith('/lan/info')) {
-    sendJson(res, { game: 'neon-strike', version: 1, rooms: roomInfo() });
+    sendJson(res, { game: 'neon-strike', version: 1, rooms: roomInfo(), urls: currentLanUrls });
     return;
   }
   staticFile(req, res);
@@ -228,7 +269,7 @@ function handleMessage(conn, text) {
     };
     conn.room = room;
     rooms.set(code, room);
-    send(conn, { type: 'roomCreated', room: code, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode });
+    send(conn, { type: 'roomCreated', room: code, you: conn.id, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode });
     return;
   }
   if (msg.type === 'join') {
@@ -240,7 +281,7 @@ function handleMessage(conn, text) {
     conn.name = String(msg.name || '玩家').slice(0, 16);
     conn.room = room;
     room.clients.set(conn.id, conn);
-    send(conn, { type: 'joined', room: room.code, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode });
+    send(conn, { type: 'joined', room: room.code, you: conn.id, players: listPlayers(room), map: room.map, mode: room.mode, playMode: room.playMode });
     broadcast(room, { type: 'roomInfo', room: room.code, players: listPlayers(room) });
     send(room.host, { type: 'guestJoined', id: conn.id, name: conn.name });
     return;
@@ -287,19 +328,18 @@ server.on('upgrade', (req, socket) => {
     conn.buffer = Buffer.concat([conn.buffer, chunk]);
     decodeFrames(conn);
   });
+  // HTTP upgrade 后的 socket 可能处于 allowHalfOpen 状态：只收到 FIN 时不会触发 close，
+  // 必须额外监听 end，否则强制退出/断网的客户端会留下僵尸房间。
+  socket.on('end', () => closeConn(conn));
   socket.on('close', () => closeConn(conn));
   socket.on('error', () => closeConn(conn));
 });
 
 server.listen(PORT, HOST, () => {
   console.log('NEON STRIKE LAN server');
-  console.log('Game:  http://<this-phone-ip>:' + PORT + '/');
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const n of nets[name] || []) {
-      if (n.family === 'IPv4' && !n.internal) console.log('LAN:   http://' + n.address + ':' + PORT + '/');
-    }
-  }
+  console.log('Game:  http://127.0.0.1:' + PORT + '/');
+  if (currentLanUrls.length) for (const u of currentLanUrls) console.log('LAN:   ' + u);
+  else console.log('LAN:   (no LAN IPv4 found)');
   console.log('Info:  http://<this-phone-ip>:' + PORT + '/lan/info');
   console.log('Press Ctrl+C to stop.');
 });

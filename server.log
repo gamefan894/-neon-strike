@@ -1,0 +1,12 @@
+NEON STRIKE LAN server
+Game:  http://<this-phone-ip>:8080/
+LAN:   http://192.168.10.196:8080/
+Info:  http://<this-phone-ip>:8080/lan/info
+Press Ctrl+C to stop.
+[autostart] 2026-12-26 08:48:21 started pid 14553
+NEON STRIKE LAN server
+Game:  http://127.0.0.1:8080/
+LAN:   http://192.168.10.196:8080/
+Info:  http://<this-phone-ip>:8080/lan/info
+Press Ctrl+C to stop.
+[lan] address updated: http://192.168.10.196:8080/  http://26.26.26.1:8080/

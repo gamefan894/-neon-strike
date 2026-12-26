@@ -1128,6 +1128,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
 .lan-row input.lan-port{flex:0 0 76px;}
 .lan-actions{display:flex;gap:8px;justify-content:center;margin:10px 0 4px;flex-wrap:wrap;}
 .lan-status{font-size:11px;color:#8fb9d6;margin:8px 0;min-height:16px;letter-spacing:1px;}
+.lan-share{font-size:10px;color:#7dffe0;margin:2px 0 4px;letter-spacing:.5px;text-align:center;line-height:1.5;word-break:break-all;}
 .lan-room-code{font-size:20px;font-weight:900;letter-spacing:8px;color:#7dffe0;min-height:28px;}
 .lan-rooms{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:32vh;overflow-y:auto;}
 .lan-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(130,215,255,.3);background:rgba(14,38,60,.65);color:#dff7ff;font-size:11px;text-align:left;cursor:pointer;}
@@ -1141,6 +1142,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
   .lan-row input{padding:5px 7px;font-size:11px;}
   .lan-actions{margin:5px 0 2px;}
   .lan-status{font-size:10px;margin:4px 0;}
+  .lan-share{font-size:9px;margin:1px 0 2px;}
   .lan-room-code{font-size:17px;}
   .lan-room{padding:5px 8px;}
   .lan-rooms{max-height:25vh;}
@@ -1249,10 +1251,32 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
           <option value="2">高</option>
         </select>
       </label>
+      <div class="set-section">陀螺仪</div>
+      <div class="setting-row"><span>陀螺仪</span>
+        <div class="seg" data-setting="gyroMode">
+          <button type="button" data-val="off">关闭</button>
+          <button type="button" data-val="always">始终开启</button>
+          <button type="button" data-val="ads">开镜开启</button>
+        </div>
+      </div>
+      <label class="setting-row"><span>陀螺仪灵敏度</span><input id="setGyroSens" type="range" min="0.2" max="2" step="0.05" value="1"><b id="setGyroSensVal">1.00</b></label>
+      <div class="setting-row"><span>反转上下</span>
+        <div class="seg" data-setting="gyroInvertY">
+          <button type="button" data-val="0">正常</button>
+          <button type="button" data-val="1">反转</button>
+        </div>
+      </div>
+      <div class="setting-row"><span>反转左右</span>
+        <div class="seg" data-setting="gyroInvertX">
+          <button type="button" data-val="0">正常</button>
+          <button type="button" data-val="1">反转</button>
+        </div>
+      </div>
+      <button id="gyroCalibrateBtn" class="set-action">校准陀螺仪</button>
       <div class="set-section">音频</div>
       <label class="setting-row"><span>主音量</span><input id="setVolume" type="range" min="0" max="1" step="0.05" value="1"><b id="setVolumeVal">100</b></label>
       <label class="setting-row"><span>音乐音量</span><input id="setMusic" type="range" min="0" max="1" step="0.05" value="0.55"><b id="setMusicVal">55</b></label>
-      <div class="set-note">每个按键的大小在「调整按键位置 / 大小」里单独调节；透明度为整体调节。<br>开镜 / 狙击 / 下蹲设置对触屏、鼠标和键盘生效；狙击开火仅对 AWP 生效。</div>
+      <div class="set-note">每个按键的大小在「调整按键位置 / 大小」里单独调节；透明度为整体调节。<br>开镜 / 狙击 / 下蹲 / 陀螺仪设置对触屏、鼠标和键盘生效；狙击开火仅对 AWP 生效。<br>陀螺仪需要浏览器允许方向传感器：单机和主机（127.0.0.1）一般可用；HTTP 局域网客人可能被浏览器限制。</div>
     </div>
   </div>
   <button id="setClose" class="set-close">完 成</button>
@@ -1428,6 +1452,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
       <button id="lanCreateBtn" class="menu-btn primary">创建房间</button>
     </div>
     <div id="lanStatus" class="lan-status">输入主机 IP，搜索同一 Wi-Fi 下的房间</div>
+    <div id="lanShareUrl" class="lan-share"></div>
     <div id="lanRoomCode" class="lan-room-code"></div>
     <div id="lanRooms" class="lan-rooms"></div>
     <div id="lanPlayers" class="lan-players"></div>
@@ -1456,7 +1481,7 @@ body.layout-editing #dashBtn:active,body.layout-editing #grenadeBtn:active{trans
       <div><b>下蹲</b><br>C / 蹲按钮<br>降低镜头、移速，并减少散布</div>
       <div><b>目标</b><br>活得越久、击杀越多<br>分数越高</div>
     </div>
-    <div class="help-note">RM277 使用 2 倍棱镜瞄具；AWP 使用狙击镜（设置可切换按下 / 松手开火）。<br>设置 → 操作：触屏按键位置 / 大小 / 透明度、开火键转向、开镜方式、狙击开火方式。</div>
+    <div class="help-note">RM277 使用 2 倍棱镜瞄具；AWP 使用狙击镜（设置可切换按下 / 松手开火）。<br>设置 → 操作：触屏按键位置 / 大小 / 透明度、开火键转向、开镜方式、狙击开火方式、陀螺仪与下蹲方式。</div>
     <button id="helpCloseBtn" class="menu-btn primary">知 道 了</button>
   </div>
 </div>
@@ -1514,7 +1539,7 @@ let enemyModelLoadFailed = false;
    ========================================================= */
 function initPWA() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js?v=21', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('./sw.js?v=23', { updateViaCache: 'none' })
       .then(reg => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
@@ -1597,7 +1622,11 @@ const DEFAULT_SETTINGS = {
   fireDragAim: true,
   aimMode: 'toggle',
   sniperMode: 'press',
-  crouchMode: 'hold'
+  crouchMode: 'hold',
+  gyroMode: 'off',
+  gyroSens: 1,
+  gyroInvertX: false,
+  gyroInvertY: false
 };
 let settings = { ...DEFAULT_SETTINGS };
 try {
@@ -1615,6 +1644,10 @@ try {
     if (savedSettings.aimMode === 'toggle' || savedSettings.aimMode === 'hold') settings.aimMode = savedSettings.aimMode;
     if (savedSettings.sniperMode === 'press' || savedSettings.sniperMode === 'release') settings.sniperMode = savedSettings.sniperMode;
     if (savedSettings.crouchMode === 'hold' || savedSettings.crouchMode === 'toggle') settings.crouchMode = savedSettings.crouchMode;
+    if (['off', 'always', 'ads'].includes(savedSettings.gyroMode)) settings.gyroMode = savedSettings.gyroMode;
+    if (Number.isFinite(savedSettings.gyroSens)) settings.gyroSens = clamp(savedSettings.gyroSens, 0.2, 2);
+    if (typeof savedSettings.gyroInvertX === 'boolean') settings.gyroInvertX = savedSettings.gyroInvertX;
+    if (typeof savedSettings.gyroInvertY === 'boolean') settings.gyroInvertY = savedSettings.gyroInvertY;
   }
 } catch (e) { /* 忽略 */ }
 
@@ -1626,6 +1659,181 @@ function applyTouchControlStyle() {
   const root = document.documentElement;
   root.style.setProperty('--ctrl-scale', String(clamp(settings.ctrlScale, 0.7, 1.35)));
   root.style.setProperty('--ctrl-opacity', String(clamp(settings.ctrlAlpha, 0.35, 1)));
+}
+
+/* =========================================================
+   1.55 陀螺仪（deviceorientation，相对姿态增量）
+   ========================================================= */
+const gyro = {
+  q: null, prev: null, delta: null, q0: null, q1: null,
+  euler: null, dEuler: null, zee: null,
+  hasPrev: false,
+  hasData: false,
+  pendingYaw: 0,
+  pendingPitch: 0
+};
+let gyroNeedsReset = true;
+let gyroStartTimer = null;
+
+(function initGyro() {
+  if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') return;
+  gyro.q = new THREE.Quaternion();
+  gyro.prev = new THREE.Quaternion();
+  gyro.delta = new THREE.Quaternion();
+  gyro.q0 = new THREE.Quaternion();
+  gyro.euler = new THREE.Euler();
+  gyro.dEuler = new THREE.Euler();
+  // -90° 绕 X，把设备坐标转换成 THREE 相机坐标（屏幕向上为 Y、相机朝 -Z）
+  gyro.q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+  gyro.zee = new THREE.Vector3(0, 0, 1);
+  window.addEventListener('deviceorientation', onDeviceOrientation, true);
+})();
+
+function gyroSupported() {
+  return typeof window !== 'undefined' && typeof window.DeviceOrientationEvent !== 'undefined';
+}
+
+function gyroSecureOk() {
+  try {
+    if (window.isSecureContext === true) return true;
+    const h = location.hostname;
+    return location.protocol === 'https:' || h === 'localhost' || h === '127.0.0.1' || h === '::1';
+  } catch (e) { return false; }
+}
+
+function gyroActiveNow() {
+  if (!settings.gyroMode || settings.gyroMode === 'off') return false;
+  if (!state.running || paused) return false;
+  if (NET.active && NET.downed) return false;
+  if (settings.gyroMode === 'ads' && !input.aim) return false;
+  return true;
+}
+
+function gyroScreenAngleRad() {
+  let a = 0;
+  try {
+    if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+    else if (typeof window.orientation === 'number') a = window.orientation;
+  } catch (e) { a = 0; }
+  return THREE.MathUtils.degToRad(a || 0);
+}
+
+function onDeviceOrientation(e) {
+  if (!gyro.q) return;
+  if (e.alpha === null && e.beta === null && e.gamma === null) return;
+  gyro.hasData = true;
+  const alpha = THREE.MathUtils.degToRad(Number(e.alpha) || 0);
+  const beta = THREE.MathUtils.degToRad(Number(e.beta) || 0);
+  const gamma = THREE.MathUtils.degToRad(Number(e.gamma) || 0);
+  const orient = gyroScreenAngleRad();
+  gyro.euler.set(beta, alpha, -gamma, 'YXZ');
+  gyro.q.setFromEuler(gyro.euler);
+  gyro.q.multiply(gyro.q1);
+  gyro.q0.setFromAxisAngle(gyro.zee, -orient);
+  gyro.q.multiply(gyro.q0);
+  if (gyroNeedsReset || !gyro.hasPrev) {
+    gyro.prev.copy(gyro.q);
+    gyro.hasPrev = true;
+    gyroNeedsReset = false;
+    gyro.pendingYaw = 0;
+    gyro.pendingPitch = 0;
+    return;
+  }
+  gyro.delta.copy(gyro.prev).invert().multiply(gyro.q);
+  gyro.prev.copy(gyro.q);
+  gyro.dEuler.setFromQuaternion(gyro.delta, 'YXZ');
+  const dy = gyro.dEuler.y;
+  const dp = gyro.dEuler.x;
+  if (!Number.isFinite(dy) || !Number.isFinite(dp)) return;
+  // 过滤传感器/方向角切换时的跳变
+  if (Math.abs(dy) > 0.5 || Math.abs(dp) > 0.5) return;
+  if (!gyroActiveNow()) return;
+  gyro.pendingYaw += dy * settings.gyroSens;
+  gyro.pendingPitch += dp * settings.gyroSens;
+}
+
+function resetGyroReference() {
+  gyroNeedsReset = true;
+  gyro.hasPrev = false;
+  gyro.pendingYaw = 0;
+  gyro.pendingPitch = 0;
+}
+
+async function ensureGyroPermission() {
+  if (!gyroSupported()) return false;
+  // iOS 13+ Safari 需要用户手势触发授权；Android 通常没有这个方法
+  if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const res = await window.DeviceOrientationEvent.requestPermission();
+      return res === 'granted';
+    } catch (e) { return false; }
+  }
+  return true;
+}
+
+async function setGyroMode(mode) {
+  const m = ['off', 'always', 'ads'].includes(mode) ? mode : 'off';
+  if (m !== 'off') {
+    if (!gyroSupported()) {
+      settings.gyroMode = 'off';
+      saveSettings(); syncSettingsUI();
+      showMetaToast('当前浏览器不支持陀螺仪');
+      return;
+    }
+    const ok = await ensureGyroPermission();
+    if (!ok) {
+      settings.gyroMode = 'off';
+      saveSettings(); syncSettingsUI();
+      showMetaToast('未获得陀螺仪权限');
+      return;
+    }
+  }
+  settings.gyroMode = m;
+  resetGyroReference();
+  saveSettings();
+  syncSettingsUI();
+  if (m === 'off') {
+    showMetaToast('陀螺仪已关闭');
+    return;
+  }
+  showMetaToast(m === 'ads' ? '陀螺仪：开镜时启用' : '陀螺仪：始终开启');
+  if (gyroStartTimer) clearTimeout(gyroStartTimer);
+  gyroStartTimer = setTimeout(() => {
+    if (settings.gyroMode !== 'off' && !gyro.hasData) {
+      showMetaToast(gyroSecureOk()
+        ? '未收到陀螺仪数据，请检查设备方向传感器'
+        : '未收到陀螺仪数据：HTTP 局域网页面可能被浏览器限制，请用 HTTPS 或本机地址');
+    }
+  }, 1400);
+}
+
+function calibrateGyro() {
+  if (settings.gyroMode === 'off') {
+    showMetaToast('陀螺仪当前为关闭状态');
+    return;
+  }
+  resetGyroReference();
+  if (!gyro.hasData) {
+    showMetaToast(gyroSecureOk() ? '等待陀螺仪数据…' : '陀螺仪需要 HTTPS 或本机地址');
+  } else {
+    showMetaToast('陀螺仪已校准');
+  }
+}
+
+function applyGyroInput() {
+  if (!gyroActiveNow()) {
+    gyro.pendingYaw = 0;
+    gyro.pendingPitch = 0;
+    return;
+  }
+  if (Math.abs(gyro.pendingYaw) > 1e-7 || Math.abs(gyro.pendingPitch) > 1e-7) {
+    const ix = settings.gyroInvertX ? -1 : 1;
+    const iy = settings.gyroInvertY ? -1 : 1;
+    yaw += gyro.pendingYaw * ix;
+    pitch = clamp(pitch + gyro.pendingPitch * iy, -1.45, 1.45);
+  }
+  gyro.pendingYaw = 0;
+  gyro.pendingPitch = 0;
 }
 
 
@@ -7331,6 +7539,7 @@ function gameOver(victory = false) {
   input.shooting = false;
   input.firePending = false;
   setAim(false);
+  resetGyroReference();
   input.jump = false;
   upgradeActive = false;
   if (upgradePanelEl) upgradePanelEl.classList.add('hide');
@@ -7447,6 +7656,7 @@ function openDeployScreen() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('in-game');
   const settingsPanel = document.getElementById('settingsPanel');
@@ -7466,6 +7676,7 @@ function openArmoryScreen() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('in-game');
   const settingsPanel = document.getElementById('settingsPanel');
@@ -7514,6 +7725,7 @@ function goMainMenu() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   if (document.pointerLockElement) document.exitPointerLock();
   if (upgradePanelEl) upgradePanelEl.classList.add('hide');
   clearEnemies();
@@ -7552,6 +7764,7 @@ function showPause() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   if (document.pointerLockElement) document.exitPointerLock();
   const titleEl = document.querySelector('#pauseScreen .screen-title');
   const sum = document.getElementById('pauseSummary');
@@ -7856,6 +8069,7 @@ function restart() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
 
   clearEnemies();
   clearDamageTexts();
@@ -8837,6 +9051,8 @@ function updatePlayer(dt) {
     bobY = Math.sin(bobT) * 0.006;
   }
 
+  applyGyroInput();
+
   shakeAmt *= Math.exp(-dt * 11);
   const sx = (Math.random() - 0.5) * shakeAmt;
   const sy = (Math.random() - 0.5) * shakeAmt;
@@ -8961,6 +9177,22 @@ function lanDefaultInfo() {
   if (ipEl && !ipEl.value) ipEl.value = location.hostname || '127.0.0.1';
   if (portEl && !portEl.value) portEl.value = location.port || '8080';
 }
+let lanShareTimer = null;
+function lanUpdateShareUrl() {
+  const el = document.getElementById('lanShareUrl');
+  if (!el) return;
+  if (location.protocol === 'https:') {
+    el.textContent = '通用格式：http://主机IP:8080/  （把“主机IP”换成电脑/手机上显示的 IP）';
+    return;
+  }
+  fetch('/lan/info', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
+    if (!data) return;
+    const urls = Array.isArray(data.urls) ? data.urls.filter(u => !/127\.0\.0\.1|localhost/.test(u)) : [];
+    if (urls.length) el.textContent = '客人请打开：' + urls.join('   或   ');
+    else el.textContent = '未检测到局域网 IP（请确认手机已连接 Wi-Fi / 热点）';
+  }).catch(() => { /* 忽略 */ });
+}
+
 function lanOpenPanel() {
   hideMenuScreens();
   document.body.classList.remove('in-game');
@@ -8978,8 +9210,12 @@ function lanOpenPanel() {
   } else {
     lanSetStatus('输入主机 IP 搜索房间，或让主机创建房间');
   }
+  lanUpdateShareUrl();
+  if (lanShareTimer) clearInterval(lanShareTimer);
+  lanShareTimer = setInterval(lanUpdateShareUrl, 4000);
 }
 function lanClosePanel() {
+  if (lanShareTimer) { clearInterval(lanShareTimer); lanShareTimer = null; }
   const panel = document.getElementById('lanPanel');
   if (panel) panel.classList.add('hide');
   hideMenuScreens();
@@ -9220,6 +9456,7 @@ function lanStartGame(role) {
   lanHudHtmlCache = '';
   const panel = document.getElementById('lanPanel');
   if (panel) panel.classList.add('hide');
+  if (lanShareTimer) { clearInterval(lanShareTimer); lanShareTimer = null; }
   startGame();
   const sp = role === 'guest' ? (NET.spawn || LAN_SPAWNS[1]) : LAN_SPAWNS[0];
   player.pos.set(sp.x, 1.7, sp.z);
@@ -9694,6 +9931,7 @@ function lanStartDowned() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   setAim(false);
   if (document.pointerLockElement) document.exitPointerLock();
   showDownOverlay();
@@ -10309,6 +10547,7 @@ function startGame() {
   input.shooting = false;
   input.firePending = false;
   input.jump = false;
+  resetGyroReference();
   input.crouch = false;
   crouchBlend = 0;
   playerStepDist = 0;
@@ -10372,6 +10611,9 @@ const setCtrlAlphaValEl = document.getElementById('setCtrlAlphaVal');
 const setFireDragEl = document.getElementById('setFireDrag');
 const setAimModeEl = document.getElementById('setAimMode');
 const setSniperModeEl = document.getElementById('setSniperMode');
+const setGyroSensEl = document.getElementById('setGyroSens');
+const setGyroSensValEl = document.getElementById('setGyroSensVal');
+const gyroCalibrateBtn = document.getElementById('gyroCalibrateBtn');
 
 function syncSettingsUI() {
   setSensEl.value = String(settings.sens);
@@ -10402,6 +10644,10 @@ function syncSettingsUI() {
   if (setFireDragEl) setFireDragEl.value = settings.fireDragAim ? '1' : '0';
   if (setAimModeEl) setAimModeEl.value = settings.aimMode;
   if (setSniperModeEl) setSniperModeEl.value = settings.sniperMode;
+  if (setGyroSensEl) {
+    setGyroSensEl.value = String(settings.gyroSens);
+    setGyroSensValEl.textContent = settings.gyroSens.toFixed(2);
+  }
   const segSync = (setting, val) => {
     document.querySelectorAll(`.seg[data-setting="${setting}"] button`).forEach(b => {
       b.classList.toggle('active', b.dataset.val === String(val));
@@ -10411,6 +10657,9 @@ function syncSettingsUI() {
   segSync('aimMode', settings.aimMode);
   segSync('sniperMode', settings.sniperMode);
   segSync('crouchMode', settings.crouchMode);
+  segSync('gyroMode', settings.gyroMode);
+  segSync('gyroInvertX', settings.gyroInvertX ? '1' : '0');
+  segSync('gyroInvertY', settings.gyroInvertY ? '1' : '0');
   applyTouchControlStyle();
 }
 
@@ -10441,6 +10690,13 @@ if (settingsBtnEl) {
     setAdsSensEl.addEventListener('input', () => {
       settings.adsSens = parseFloat(setAdsSensEl.value);
       setAdsSensValEl.textContent = settings.adsSens.toFixed(2);
+      saveSettings();
+    });
+  }
+  if (setGyroSensEl) {
+    setGyroSensEl.addEventListener('input', () => {
+      settings.gyroSens = clamp(parseFloat(setGyroSensEl.value) || 1, 0.2, 2);
+      setGyroSensValEl.textContent = settings.gyroSens.toFixed(2);
       saveSettings();
     });
   }
@@ -10534,11 +10790,19 @@ document.querySelectorAll('.seg').forEach(seg => {
       input.crouch = false;
       const cb = document.getElementById('crouchBtn');
       if (cb) cb.classList.remove('active');
+    } else if (setting === 'gyroMode') {
+      setGyroMode(val);
+      return;
+    } else if (setting === 'gyroInvertX') {
+      settings.gyroInvertX = val === '1';
+    } else if (setting === 'gyroInvertY') {
+      settings.gyroInvertY = val === '1';
     }
     saveSettings();
     syncSettingsUI();
   });
 });
+if (gyroCalibrateBtn) gyroCalibrateBtn.addEventListener('click', calibrateGyro);
 
 /* ---- 新 UI 外壳的事件绑定 ---- */
 const menuStartBtn = document.getElementById('menuStartBtn');

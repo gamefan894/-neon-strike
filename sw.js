@@ -1,4 +1,4 @@
-const CACHE = 'neon-strike-v21';
+const CACHE = 'neon-strike-v23';
 const CORE = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
